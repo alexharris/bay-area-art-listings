@@ -339,10 +339,10 @@ export default function Listings({
                   {hasTag(item, 'further2027') && (
                     <Badge
                       variant="outline"
-                      className="border-violet-300 text-black hover:bg-violet-50 cursor-pointer transition-colors"
+                      className="border-yellow-500 text-black hover:bg-yellow-50 cursor-pointer transition-colors"
                       onClick={() => setFurther2027Only?.(!further2027Only)}
                     >
-                      Further 2027
+                      Further Triennial
                     </Badge>
                   )}
                 </div>

@@ -144,11 +144,11 @@ export default function Sidebar({
                             onClick={() => (specialFilterCounts.further2027Only > 0 || further2027Only) && setFurther2027Only(!further2027Only)}
                             disabled={!further2027Only && !specialFilterCounts.further2027Only}
                         >
-                            ✨ Further 2027
+                            ✨ Further Triennial
                             {!further2027Only && specialFilterCounts.further2027Only > 0 && <span className="opacity-50">({specialFilterCounts.further2027Only})</span>}
                         </button>
                         {further2027Only && (
-                            <button onClick={() => setFurther2027Only(false)} className="text-gray-400 hover:text-gray-600 text-lg leading-none" aria-label="Clear Further 2027 filter">×</button>
+                            <button onClick={() => setFurther2027Only(false)} className="text-gray-400 hover:text-gray-600 text-lg leading-none" aria-label="Clear Further Triennial filter">×</button>
                         )}
                     </div>
                     )}

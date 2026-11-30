@@ -155,7 +155,7 @@ export default function FilterChipRow({
         ...(!isEventsView ? [{
             key: 'further2027',
             active: further2027Only,
-            el: <BadgeChip key="further2027" emoji="✨" label="Further 2027" count={specialFilterCounts?.further2027Only} active={further2027Only} activeClass="bg-yellow-50 border-yellow-200 text-black hover:bg-yellow-100" inactiveClass={!further2027Only && !specialFilterCounts?.further2027Only ? "bg-white text-gray-300 border-gray-100 cursor-not-allowed" : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"} onToggle={() => (specialFilterCounts?.further2027Only > 0 || further2027Only) && setFurther2027Only(!further2027Only)} />,
+            el: <BadgeChip key="further2027" emoji="✨" label="Further Triennial" count={specialFilterCounts?.further2027Only} active={further2027Only} activeClass="bg-yellow-50 border-yellow-200 text-black hover:bg-yellow-100" inactiveClass={!further2027Only && !specialFilterCounts?.further2027Only ? "bg-white text-gray-300 border-gray-100 cursor-not-allowed" : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"} onToggle={() => (specialFilterCounts?.further2027Only > 0 || further2027Only) && setFurther2027Only(!further2027Only)} />,
         }] : []),
         ...(!isEventsView && !isMapView || whenActive ? [{
             key: 'when',

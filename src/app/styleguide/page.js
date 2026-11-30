@@ -190,7 +190,7 @@ export default function StyleguidePage() {
                         <Swatch bg="bg-green-400" label="Event today" token="green-400" usage="Event dot" />
                         <Swatch bg="bg-orange-300" label="Starting Today" token="orange-300" usage="Badge outline" />
                         <Swatch bg="bg-red-300" label="Ending Soon" token="red-300" usage="Badge outline (≤ 7 days)" />
-                        <Swatch bg="bg-violet-300" label="Further 2027" token="violet-300" usage="Tag badge outline" />
+                        <Swatch bg="bg-yellow-500" label="Further Triennial" token="yellow-500" usage="Tag badge outline" />
                     </div>
 
                     <Label>Neutrals</Label>
@@ -239,13 +239,13 @@ export default function StyleguidePage() {
                         <Badge variant="outline" className="!border-green-300 text-black hover:bg-green-50 cursor-pointer transition-colors">On View Today</Badge>
                         <Badge variant="outline" className="border-orange-300 hover:bg-orange-50 cursor-pointer transition-colors">Starting Today</Badge>
                         <Badge variant="outline" className="border-red-300 hover:bg-red-50 cursor-pointer transition-colors">Ending Soon</Badge>
-                        <Badge variant="outline" className="border-violet-300 text-black hover:bg-violet-50 cursor-pointer transition-colors">Further 2027</Badge>
+                        <Badge variant="outline" className="border-yellow-500 text-black hover:bg-yellow-50 cursor-pointer transition-colors">Further Triennial</Badge>
                     </div>
                     <Classes rows={[
                         ['pattern', 'Badge variant="outline" border-{color}-300 hover:bg-{color}-50'],
                     ]} />
                     <Note>
-                        Badges on a listing are clickable and toggle the matching filter. A listing shows at most one date badge — Starting Today wins over Ending Soon. Tag badges (violet, e.g. Further 2027) mark listings with a featured tag and sit after the date badges.
+                        Badges on a listing are clickable and toggle the matching filter. A listing shows at most one date badge — Starting Today wins over Ending Soon. Tag badges (sunflower yellow-500, e.g. Further Triennial) mark listings with a featured tag and sit after the date badges.
                     </Note>
                 </Section>
 
