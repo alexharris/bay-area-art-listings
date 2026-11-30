@@ -78,6 +78,8 @@ export default function FilterChipRow({
     setEndingSoonOnly,
     comingUpOnly,
     setComingUpOnly,
+    further2027Only,
+    setFurther2027Only,
     openingTodayOnly,
     setOpeningTodayOnly,
     specialFilterCounts,
@@ -129,7 +131,7 @@ export default function FilterChipRow({
             chipRowRef.current?.scrollTo({ left: 0, behavior: 'smooth' });
         }, 50);
         return () => clearTimeout(timer);
-    }, [whenActive, whereActive, openingTitleOnly, onViewToday, endingSoonOnly, favoritesOnly]);
+    }, [whenActive, whereActive, openingTitleOnly, onViewToday, endingSoonOnly, favoritesOnly, further2027Only]);
 
     const whenLabels = { anytime: 'Anytime', today: 'Today', next7: 'Next 7 Days', thismonth: 'This Month', nextmonth: 'Next Month', custom: 'Custom dates' };
     const whenLabel = whenActive ? (whenLabels[calendarDateRangePreset] || calendarDateRangePreset) : 'Anytime';
@@ -150,6 +152,11 @@ export default function FilterChipRow({
     const isEventsView = activeView === 'events';
 
     const chips = [
+        ...(!isEventsView ? [{
+            key: 'further2027',
+            active: further2027Only,
+            el: <BadgeChip key="further2027" emoji="✨" label="Further 2027" count={specialFilterCounts?.further2027Only} active={further2027Only} activeClass="bg-yellow-50 border-yellow-200 text-black hover:bg-yellow-100" inactiveClass={!further2027Only && !specialFilterCounts?.further2027Only ? "bg-white text-gray-300 border-gray-100 cursor-not-allowed" : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"} onToggle={() => (specialFilterCounts?.further2027Only > 0 || further2027Only) && setFurther2027Only(!further2027Only)} />,
+        }] : []),
         ...(!isEventsView && !isMapView || whenActive ? [{
             key: 'when',
             active: whenActive,

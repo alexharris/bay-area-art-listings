@@ -8,6 +8,7 @@ import FavoriteButton from './FavoriteButton';
 import { Badge } from '@/components/ui/badge';
 import { generateSlug, getTodayName, cityFromAddress } from '../../utils/shared';
 import { linkifyText } from '../../utils/linkifyText';
+import { hasTag } from '../../utils/filters';
 
 // Render the first listings up front (server HTML + hydration) and the rest in batches as the
 // user scrolls near the bottom — keeps the initial HTML, DOM and hydration work small.
@@ -24,6 +25,8 @@ export default function Listings({
   setEndingSoonOnly,
   openingTodayOnly,
   setOpeningTodayOnly,
+  further2027Only,
+  setFurther2027Only,
   highlightSlug,
   scrollTargetSlug,
 }) {
@@ -331,6 +334,15 @@ export default function Listings({
                       onClick={() => setOnViewToday(!onViewToday)}
                     >
                       On View Today
+                    </Badge>
+                  )}
+                  {hasTag(item, 'further2027') && (
+                    <Badge
+                      variant="outline"
+                      className="border-violet-300 text-black hover:bg-violet-50 cursor-pointer transition-colors"
+                      onClick={() => setFurther2027Only?.(!further2027Only)}
+                    >
+                      Further 2027
                     </Badge>
                   )}
                 </div>

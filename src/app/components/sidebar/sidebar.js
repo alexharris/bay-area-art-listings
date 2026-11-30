@@ -48,6 +48,8 @@ export default function Sidebar({
     setEndingSoonOnly,
     comingUpOnly,
     setComingUpOnly,
+    further2027Only,
+    setFurther2027Only,
     openingTitleOnly,
     setOpeningTitleOnly,
     hasShowOnly,
@@ -135,6 +137,21 @@ export default function Sidebar({
                 </div>
 
                 <div className="flex flex-col gap-2">
+                    {!isEventsView && (
+                    <div className="flex items-center gap-1">
+                        <button
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm transition-colors ${further2027Only ? 'bg-yellow-50 border-yellow-200 text-black' : !further2027Only && !specialFilterCounts.further2027Only ? 'bg-white text-gray-300 border-gray-100 cursor-not-allowed' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'}`}
+                            onClick={() => (specialFilterCounts.further2027Only > 0 || further2027Only) && setFurther2027Only(!further2027Only)}
+                            disabled={!further2027Only && !specialFilterCounts.further2027Only}
+                        >
+                            ✨ Further 2027
+                            {!further2027Only && specialFilterCounts.further2027Only > 0 && <span className="opacity-50">({specialFilterCounts.further2027Only})</span>}
+                        </button>
+                        {further2027Only && (
+                            <button onClick={() => setFurther2027Only(false)} className="text-gray-400 hover:text-gray-600 text-lg leading-none" aria-label="Clear Further 2027 filter">×</button>
+                        )}
+                    </div>
+                    )}
                     {!isEventsView && (
                     <div className="flex items-center gap-1">
                         <button

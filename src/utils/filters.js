@@ -113,6 +113,11 @@ function determineComingUpFilter(item) {
     return startDateLA > todayLA;
 }
 
+// Function to determine if a listing has a given tag (case-insensitive)
+export function hasTag(item, tag) {
+    return Array.isArray(item.tags) && item.tags.some(t => typeof t === 'string' && t.trim().toLowerCase() === tag);
+}
+
 // Function to determine if event is opening today
 function determineOpeningTodayFilter(item) {
     const getTodayInLA = () => {
@@ -149,6 +154,7 @@ export function getFilteredListings(filters, listings) {
     sfArtWeekOnly: filters.sfArtWeekOnly || false,
     endingSoonOnly: filters.endingSoonOnly || false,
     comingUpOnly: filters.comingUpOnly || false,
+    further2027Only: filters.further2027Only || false,
     openingTodayOnly: filters.openingTodayOnly || false,
     openingTitleOnly: filters.openingTitleOnly || false,
     favoritesOnly: filters.favoritesOnly || false,
@@ -168,6 +174,7 @@ export function getFilteredListings(filters, listings) {
   .filter(item =>filters.sfArtWeekOnly ? item.sfawUrl : true)
   .filter(item =>filters.endingSoonOnly ? determineEndingSoonFilter(item) : true)
   .filter(item =>filters.comingUpOnly ? determineComingUpFilter(item) : true)
+  .filter(item =>filters.further2027Only ? hasTag(item, 'further2027') : true)
   .filter(item =>filters.openingTodayOnly ? determineOpeningTodayFilter(item) : true)
   .filter(item => {
     if (!filters.openingTitleOnly) return true;

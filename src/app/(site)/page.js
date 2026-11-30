@@ -7,7 +7,7 @@ import getEvents from "../components/getEvents";
 // Only the fields the client reads. An allowlist keeps the embedded page data small and keeps
 // editorial/import fields (InternalNotes, importNotes, …) out of the HTML.
 const CLIENT_LISTING_FIELDS = [
-  '_id', '_createdAt', 'Event', 'EventUrl', 'StartDate', 'EndDate', 'DateOverride', 'Highlight', 'sfawUrl',
+  '_id', '_createdAt', 'Event', 'EventUrl', 'StartDate', 'EndDate', 'DateOverride', 'Highlight', 'sfawUrl', 'tags',
   'Notes', 'openings', 'eventImageUrl', 'eventImageCaption', 'isOnViewToday',
   'locationName', 'locationAddress', 'locationCity', 'locationCounty', 'locationUrl',
   'locationGeolocation', 'locationHours', 'locationInstagram',

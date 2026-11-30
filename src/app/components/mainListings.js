@@ -119,6 +119,7 @@ function DisplayListingsInner({ newsletterSettings, initialListings, initialEven
     const [onViewToday, setOnViewToday] = useState(false);
     const [endingSoonOnly, setEndingSoonOnly] = useState(false);
     const [comingUpOnly, setComingUpOnly] = useState(false);
+    const [further2027Only, setFurther2027Only] = useState(false);
     const [openingTodayOnly, setOpeningTodayOnly] = useState(false);
     const [openingTitleOnly, setOpeningTitleOnly] = useState(false);
     const [openingsOnly, setOpeningsOnly] = useState(false);
@@ -201,6 +202,7 @@ function DisplayListingsInner({ newsletterSettings, initialListings, initialEven
         onViewToday,
         endingSoonOnly,
         comingUpOnly,
+        further2027Only,
         openingTodayOnly,
         openingTitleOnly,
         favoritesOnly,
@@ -217,6 +219,7 @@ function DisplayListingsInner({ newsletterSettings, initialListings, initialEven
         onViewToday,
         endingSoonOnly,
         comingUpOnly,
+        further2027Only,
         openingTodayOnly,
         openingTitleOnly,
         favoritesOnly,
@@ -256,6 +259,7 @@ function DisplayListingsInner({ newsletterSettings, initialListings, initialEven
                 onViewToday: getFilteredListings({ ...currentFilters, onViewToday: true }, listings).length,
                 endingSoonOnly: getFilteredListings({ ...currentFilters, endingSoonOnly: true }, listings).length,
                 comingUpOnly: getFilteredListings({ ...currentFilters, comingUpOnly: true }, listings).length,
+                further2027Only: getFilteredListings({ ...currentFilters, further2027Only: true }, listings).length,
                 openingTodayOnly: getFilteredListings({ ...currentFilters, openingTodayOnly: true }, listings).length,
                 openingTitleOnly: getFilteredListings({ ...currentFilters, openingTitleOnly: true }, listings).length,
                 favorites: getFilteredListings({ ...currentFilters, favoritesOnly: true }, listings).length,
@@ -400,6 +404,7 @@ function DisplayListingsInner({ newsletterSettings, initialListings, initialEven
         setOnViewToday(false);
         setEndingSoonOnly(false);
         setComingUpOnly(false);
+        setFurther2027Only(false);
         setOpeningTodayOnly(false);
         setOpeningTitleOnly(false);
         setFavoritesOnly(false);
@@ -478,6 +483,8 @@ function DisplayListingsInner({ newsletterSettings, initialListings, initialEven
                     setEndingSoonOnly={setEndingSoonOnly}
                     comingUpOnly={comingUpOnly}
                     setComingUpOnly={setComingUpOnly}
+                    further2027Only={further2027Only}
+                    setFurther2027Only={setFurther2027Only}
                     openingTodayOnly={openingTodayOnly}
                     setOpeningTodayOnly={setOpeningTodayOnly}
                     specialFilterCounts={specialFilterCounts}
@@ -515,7 +522,7 @@ function DisplayListingsInner({ newsletterSettings, initialListings, initialEven
                     <div className="flex items-center justify-between px-3 py-2 border-b border-gray-100">
                         <div className="flex items-center gap-1.5 text-sm">
                             <span className="font-medium text-gray-700">{displayedResults} exhibition{displayedResults !== 1 ? 's' : ''}</span>
-                            {(calendarTypeFilter !== 'onview' || calendarDateRangePreset !== 'anytime' || selectedCounty.length > 0 || onViewToday || endingSoonOnly || openingTodayOnly || openingTitleOnly || searchTerm) && (
+                            {(calendarTypeFilter !== 'onview' || calendarDateRangePreset !== 'anytime' || selectedCounty.length > 0 || onViewToday || endingSoonOnly || openingTodayOnly || openingTitleOnly || further2027Only || searchTerm) && (
                                 <button
                                     onClick={clearAllFilters}
                                     className="text-gray-400 hover:text-gray-600"
@@ -586,6 +593,8 @@ function DisplayListingsInner({ newsletterSettings, initialListings, initialEven
                         setEndingSoonOnly={setEndingSoonOnly}
                         comingUpOnly={comingUpOnly}
                         setComingUpOnly={setComingUpOnly}
+                        further2027Only={further2027Only}
+                        setFurther2027Only={setFurther2027Only}
                         openingTitleOnly={openingTitleOnly}
                         setOpeningTitleOnly={setOpeningTitleOnly}
                         hasShowOnly={hasShowOnly}
@@ -703,7 +712,7 @@ function DisplayListingsInner({ newsletterSettings, initialListings, initialEven
                                     hasShowOnly={hasShowOnly}
                                     hasActiveFilters={
                                         highlightsOnly || onViewToday || endingSoonOnly ||
-                                        openingTodayOnly || openingTitleOnly || favoritesOnly ||
+                                        openingTodayOnly || openingTitleOnly || favoritesOnly || further2027Only ||
                                         !!searchTerm || !!selectedLocation ||
                                         selectedCounty.length > 0 || !!userLocation ||
                                         calendarDateRangePreset !== 'anytime'
@@ -720,6 +729,8 @@ function DisplayListingsInner({ newsletterSettings, initialListings, initialEven
                                 setEndingSoonOnly={setEndingSoonOnly}
                                 openingTodayOnly={openingTodayOnly}
                                 setOpeningTodayOnly={setOpeningTodayOnly}
+                                further2027Only={further2027Only}
+                                setFurther2027Only={setFurther2027Only}
                                 highlightSlug={sharedSlug}
                                 scrollTargetSlug={pendingScrollSlug}
                             />
