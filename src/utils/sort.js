@@ -25,7 +25,7 @@ export function sortListingsChronologically(listings, direction = 'asc') {
       : dateA.getTime() - dateB.getTime();
     
     // If dates are the same, sort by venue name alphabetically
-    return dateCompare !== 0 ? dateCompare : a.locationName.localeCompare(b.locationName);
+    return dateCompare !== 0 ? dateCompare : (a.locationName || "").localeCompare(b.locationName || "");
   });
 
   return sortedListings;

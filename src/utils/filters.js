@@ -187,7 +187,7 @@ export function getFilteredListings(filters, listings) {
     const todayLA = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
     return (
       item.Event.toLowerCase().includes(searchTerm) ||
-      item.locationName.toLowerCase().includes(searchTerm) ||
+      (item.locationName || "").toLowerCase().includes(searchTerm) ||
       (item.locationAddress ? item.locationAddress.toLowerCase().includes(searchTerm) : false) ||
       extractPortableTextContent(item.Notes).toLowerCase().includes(searchTerm) ||
       (item.locationUrl ? item.locationUrl.toLowerCase().includes(searchTerm) : false) ||

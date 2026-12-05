@@ -360,11 +360,12 @@ export default function MapView({
     const filteredItems = filteredListings
         .filter(item => highlightsOnly ? item.Highlight : true)
         .filter(item => selectedLocation ? item.locationName === selectedLocation : true)
-        .filter(item => item.locationName.toLowerCase() !== 'various')
+        // Skip listings whose venue reference didn't resolve — they can't be plotted
+        .filter(item => item.locationName && item.locationName.toLowerCase() !== 'various')
         .filter(item => {
-            const searchLower = searchTerm.toLowerCase();
+            const searchLower = (searchTerm || '').toLowerCase();
 
-            return item.Event.toLowerCase().includes(searchLower) ||
+            return (item.Event || '').toLowerCase().includes(searchLower) ||
                    item.locationName.toLowerCase().includes(searchLower) ||
                    (item.locationAddress ? item.locationAddress.toLowerCase().includes(searchLower) : false) ||
                    extractPortableTextContent(item.Notes).toLowerCase().includes(searchLower) ||
