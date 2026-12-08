@@ -118,13 +118,17 @@ export default function VenueMapClient({ points, county = "", focus = null, targ
             else delete markers.current[p.name];
           }}
           center={[p.lat, p.lng]}
+          // Must be a prop, not in pathOptions: react-leaflet applies pathOptions with
+          // setStyle(), which ignores className, so the class (and its shadow) only showed
+          // in dev, where StrictMode re-adds every marker
+          className="venue-dot"
           radius={target?.name === p.name || highlight === p.name ? 28 : 20}
           pathOptions={
             highlight === p.name
-              ? { color: COLORS.highlight, weight: 1, fillColor: COLORS.highlight, fillOpacity: 1, className: "venue-dot" }
+              ? { color: COLORS.highlight, weight: 1, fillColor: COLORS.highlight, fillOpacity: 1 }
               : target?.name === p.name
-                ? { color: "#000", weight: 2, fillColor: dot(p), fillOpacity: 1, className: "venue-dot" }
-                : { color: dot(p), weight: 1, fillColor: dot(p), fillOpacity: 1, className: "venue-dot" }
+                ? { color: "#000", weight: 2, fillColor: dot(p), fillOpacity: 1 }
+                : { color: dot(p), weight: 1, fillColor: dot(p), fillOpacity: 1 }
           }
           eventHandlers={p.slug ? { click: () => router.push(`/v2/location/${p.slug}`) } : undefined}
         >

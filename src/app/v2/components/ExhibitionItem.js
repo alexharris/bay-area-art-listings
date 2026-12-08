@@ -5,7 +5,7 @@ import { card } from "./Card";
 import { ShareButton, StarButton, ViewInMapButton } from "./ItemActions";
 import { arial, dateRange } from "../lib/format";
 
-// Desktop: 108px thumbnail beside the text. Mobile: full-width image above it.
+// Desktop: 150px thumbnail beside the text. Mobile: full-width image above it.
 export default function ExhibitionItem({ item, onViewInMap }) {
   const href = `/v2/show/${item.slug}`;
   return (
@@ -14,7 +14,7 @@ export default function ExhibitionItem({ item, onViewInMap }) {
         href={href}
         tabIndex={-1}
         aria-hidden="true"
-        className="h-[242px] w-full shrink-0 overflow-hidden rounded-[4px] bg-[#f2f2f2] lg:size-[108px]"
+        className="h-[242px] w-full shrink-0 overflow-hidden rounded-[4px] bg-[#f2f2f2] lg:size-[150px]"
       >
         {item.eventImageUrl && (
           // Remote images from many hosts, so a plain img rather than next/image
