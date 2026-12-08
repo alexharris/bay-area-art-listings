@@ -1,14 +1,15 @@
 import Browse from "./components/Browse";
-import { getV2Listings } from "./lib/data";
+import { getV2BrowseData } from "./lib/data";
 
 export const revalidate = 60;
 
+// All three tabs get the same data; Browse switches between them in the browser
 export default async function V2ExhibitionsPage() {
-  const listings = await getV2Listings();
+  const data = await getV2BrowseData();
   return (
     <>
       <h1 className="sr-only">Bay Area art exhibitions</h1>
-      <Browse tab="exhibitions" items={listings} />
+      <Browse initialTab="exhibitions" data={data} />
     </>
   );
 }

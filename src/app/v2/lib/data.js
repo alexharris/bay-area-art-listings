@@ -1,5 +1,6 @@
 // Server-side data for the v2 pages. Reuses the existing Sanity fetchers and
 // trims each record down to the fields the v2 UI reads.
+import { unstable_cache } from "next/cache";
 import { client } from "@/sanity/lib/client";
 import getListings from "../../components/getListings";
 import getEvents from "../../components/getEvents";
@@ -58,13 +59,21 @@ function toLocation(l) {
   };
 }
 
-export async function getV2Listings() {
-  return ((await getListings()) ?? []).map(toListing);
-}
+// The Sanity fetchers bypass Next's fetch cache, so cache their trimmed results here.
+// Every tab and detail page shares these, so moving around the site doesn't re-query.
+const CACHE = { revalidate: 60 };
 
-export async function getV2Events() {
-  return ((await getEvents()) ?? []).map(toEvent);
-}
+export const getV2Listings = unstable_cache(
+  async () => ((await getListings()) ?? []).map(toListing),
+  ["v2-listings"],
+  CACHE
+);
+
+export const getV2Events = unstable_cache(
+  async () => ((await getEvents()) ?? []).map(toEvent),
+  ["v2-events"],
+  CACHE
+);
 
 // Whether a venue has any listed exhibition (getListings only returns ones that haven't
 // ended), and whether one is on view today (Pacific Time)
@@ -79,11 +88,11 @@ function showFlags(listings, venueName) {
 
 // Venues for the LOCATIONS tab, each with its show flags and how many exhibitions
 // (not yet ended) and events (not yet past) are listed there
-export async function getV2LocationsWithShows() {
+export async function getV2LocationsWithShows(preloaded) {
   const [locations, listings, events] = await Promise.all([
     getV2Locations(),
-    getV2Listings(),
-    getV2Events(),
+    preloaded?.listings ?? getV2Listings(),
+    preloaded?.events ?? getV2Events(),
   ]);
   const tally = (rows) => {
     const counts = new Map();
@@ -117,13 +126,25 @@ export async function getV2VenuePoints() {
     }));
 }
 
-export async function getV2Locations() {
-  const rows = await client.fetch(
-    `*[_type == "location" && defined(Name) && hideFromSite != true] | order(Name asc) {
-      _id, Name, Address, Url, Hours, county, Geolocation
-    }`
-  );
-  return rows.map(toLocation);
+export const getV2Locations = unstable_cache(
+  async () => {
+    const rows = await client.fetch(
+      `*[_type == "location" && defined(Name) && hideFromSite != true] | order(Name asc) {
+        _id, Name, Address, Url, Hours, county, Geolocation
+      }`
+    );
+    return rows.map(toLocation);
+  },
+  ["v2-locations"],
+  CACHE
+);
+
+// Everything the EXHIBITIONS / EVENTS / LOCATIONS tabs list. All three load together so
+// switching tabs happens in the browser, with no server round trip.
+export async function getV2BrowseData() {
+  const [listings, events] = await Promise.all([getV2Listings(), getV2Events()]);
+  const locations = await getV2LocationsWithShows({ listings, events });
+  return { exhibitions: listings, events, locations };
 }
 
 // One current exhibition by slug, with its description, venue and events

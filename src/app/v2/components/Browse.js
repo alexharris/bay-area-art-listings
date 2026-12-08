@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { usePathname } from "next/navigation";
 import DashedRule from "./DashedRule";
 import ExhibitionItem from "./ExhibitionItem";
 import EventItem from "./EventItem";
@@ -12,9 +12,9 @@ import VenueMap from "./VenueMap";
 import { arial, TAB_FILTERS, FURTHER, DATE_PRESETS, inDateRange, isOpenToday, todayLA } from "../lib/format";
 
 const TABS = [
-  { key: "exhibitions", label: "EXHIBITIONS", href: "/v2" },
-  { key: "events", label: "EVENTS", href: "/v2/events" },
-  { key: "locations", label: "LOCATIONS", href: "/v2/locations" },
+  { key: "exhibitions", label: "EXHIBITIONS", href: "/v2", title: "v2 | Art Board" },
+  { key: "events", label: "EVENTS", href: "/v2/events", title: "v2 Events" },
+  { key: "locations", label: "LOCATIONS", href: "/v2/locations", title: "v2 Locations" },
 ];
 
 // Per-tab accessors so one view can list exhibitions, events or venues
@@ -46,7 +46,13 @@ const KINDS = {
   },
 };
 
-export default function Browse({ tab, items }) {
+// data: { exhibitions, events, locations }. Every tab's list is already here, so a tab
+// click only swaps the list: the URL changes with pushState (which Next's router picks
+// up, so Back/Forward work) and the map stays mounted.
+export default function Browse({ initialTab, data }) {
+  const pathname = usePathname();
+  const tab = TABS.find((t) => t.href === pathname)?.key ?? initialTab;
+  const items = data[tab];
   const kind = KINDS[tab];
   const [query, setQuery] = useState("");
   const [county, setCounty] = useState("");
@@ -57,6 +63,15 @@ export default function Browse({ tab, items }) {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [mobileMap, setMobileMap] = useState(false);
   const [mapTarget, setMapTarget] = useState(null); // venue the map last flew to
+
+  // Search, county and dates carry across tabs; the filter chips and open pane are per tab
+  const [shownTab, setShownTab] = useState(tab);
+  if (shownTab !== tab) {
+    setShownTab(tab);
+    setActive([]);
+    setPanel(null);
+    setMapTarget(null);
+  }
 
   // Only one Leaflet map is mounted: the side column on desktop, the toggled view on phones
   const [isDesktop, setIsDesktop] = useState(null);
@@ -212,14 +227,22 @@ export default function Browse({ tab, items }) {
         {/* Tabs */}
         <nav className={`${arial} flex h-[30px] w-full items-center justify-between text-[16px] lg:w-[298px]`}>
           {TABS.map((t) => (
-            <Link
+            <a
               key={t.key}
               href={t.href}
+              onClick={(e) => {
+                // Let modified clicks open a new tab/window as usual
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                if (t.key === tab) return;
+                window.history.pushState(null, "", t.href);
+                document.title = t.title;
+              }}
               aria-current={t.key === tab ? "page" : undefined}
               className={t.key === tab ? "underline" : "hover:underline"}
             >
               {t.label}
-            </Link>
+            </a>
           ))}
         </nav>
 
@@ -311,7 +334,7 @@ export default function Browse({ tab, items }) {
               {visible.map((item) => {
                 const point = kind.point(item);
                 return (
-                  <li key={item._id}>
+                  <li key={item._id} className="[content-visibility:auto] [contain-intrinsic-size:auto_120px]">
                     <Item item={item} onViewInMap={point?.lat != null ? () => viewInMap(point) : undefined} />
                   </li>
                 );

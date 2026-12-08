@@ -1,15 +1,16 @@
 import Browse from "../components/Browse";
-import { getV2Events } from "../lib/data";
+import { getV2BrowseData } from "../lib/data";
 
 export const revalidate = 60;
 export const metadata = { title: "v2 Events" };
 
+// All three tabs get the same data; Browse switches between them in the browser
 export default async function V2EventsPage() {
-  const events = await getV2Events();
+  const data = await getV2BrowseData();
   return (
     <>
       <h1 className="sr-only">Bay Area art events</h1>
-      <Browse tab="events" items={events} />
+      <Browse initialTab="events" data={data} />
     </>
   );
 }
