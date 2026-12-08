@@ -5,6 +5,7 @@ import getListings from "../../components/getListings";
 import getEvents from "../../components/getEvents";
 import { generateSlug } from "@/utils/shared";
 import { extractPortableTextContent } from "@/utils/helpers";
+import { isOpenToday } from "./format";
 
 const geo = (g) => (g?.lat ? { lat: g.lat, lng: g.lng } : null);
 
@@ -23,6 +24,7 @@ function toListing(item) {
     locationSlug: item.locationName ? generateSlug(item.locationName) : null,
     locationCounty: item.locationCounty ?? null,
     locationGeolocation: geo(item.locationGeolocation),
+    locationHours: item.locationHours ?? null,
   };
 }
 
@@ -39,6 +41,7 @@ function toEvent(e) {
     locationSlug: e.locationName ? generateSlug(e.locationName) : null,
     locationCounty: e.locationCounty ?? null,
     locationGeolocation: geo(e.locationGeolocation),
+    locationHours: e.locationHours ?? null,
   };
 }
 
@@ -61,6 +64,57 @@ export async function getV2Listings() {
 
 export async function getV2Events() {
   return ((await getEvents()) ?? []).map(toEvent);
+}
+
+// Whether a venue has any listed exhibition (getListings only returns ones that haven't
+// ended), and whether one is on view today (Pacific Time)
+function showFlags(listings, venueName) {
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+  const shows = listings.filter((l) => l.locationName === venueName);
+  return {
+    hasShows: shows.length > 0,
+    hasCurrentShows: shows.some((l) => l.StartDate <= today),
+  };
+}
+
+// Venues for the LOCATIONS tab, each with its show flags and how many exhibitions
+// (not yet ended) and events (not yet past) are listed there
+export async function getV2LocationsWithShows() {
+  const [locations, listings, events] = await Promise.all([
+    getV2Locations(),
+    getV2Listings(),
+    getV2Events(),
+  ]);
+  const tally = (rows) => {
+    const counts = new Map();
+    for (const r of rows) counts.set(r.locationName, (counts.get(r.locationName) ?? 0) + 1);
+    return counts;
+  };
+  const showCounts = tally(listings);
+  const eventCounts = tally(events);
+  return locations.map((l) => ({
+    ...l,
+    ...showFlags(listings, l.name),
+    exhibitionCount: showCounts.get(l.name) ?? 0,
+    eventCount: eventCounts.get(l.name) ?? 0,
+  }));
+}
+
+// Every venue as a map dot, coloured like the Locations map. For the detail pages,
+// which show all venues with the current one highlighted.
+export async function getV2VenuePoints() {
+  const venues = await getV2LocationsWithShows();
+  // Markers are keyed by name and a few venues share one, so keep the first of each
+  const seen = new Set();
+  return venues
+    .filter((l) => l.geolocation && !seen.has(l.name) && seen.add(l.name))
+    .map((l) => ({
+      name: l.name,
+      slug: l.slug,
+      open: l.hasCurrentShows && isOpenToday(l.hours),
+      inactive: !l.hasShows,
+      ...l.geolocation,
+    }));
 }
 
 export async function getV2Locations() {
@@ -107,6 +161,7 @@ export async function getV2Location(slug) {
   if (!location) return null;
   return {
     ...location,
+    ...showFlags(listings, location.name),
     exhibitions: listings.filter((l) => l.locationName === location.name),
     events: events.filter((e) => e.locationName === location.name),
   };

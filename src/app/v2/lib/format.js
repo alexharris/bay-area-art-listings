@@ -2,7 +2,6 @@ import { formatDate, getTodayName } from "@/utils/shared";
 import { hasTag } from "@/utils/filters";
 
 export const arial = "font-[Arial,Helvetica,sans-serif]";
-export const inter = "font-[family-name:var(--font-inter)]";
 
 export function dateRange(start, end) {
   return `${formatDate(start)} - ${formatDate(end)}`;
@@ -21,6 +20,13 @@ export function todaysHours(hours) {
   return `${day}: ${raw.replace(`${day}:`, "").trim()}`;
 }
 
+// Whether a venue's hours say it's open today (Pacific Time). Unknown hours count as not open.
+export function isOpenToday(hours) {
+  const day = new Date().toLocaleDateString("en-US", { weekday: "long", timeZone: "America/Los_Angeles" });
+  const raw = hours?.[day];
+  return Boolean(raw) && !raw.toLowerCase().includes("closed");
+}
+
 export function displayUrl(url) {
   return url?.replace(/^https?:\/\//, "").replace(/\/$/, "") ?? null;
 }
@@ -31,7 +37,7 @@ export function href(url) {
 }
 
 // Exhibition filters shown in the FILTERS panel
-const todayLA = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+export const todayLA = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
 
 function daysUntil(dateString) {
   const ms = new Date(`${dateString}T00:00:00`) - new Date(`${todayLA()}T00:00:00`);

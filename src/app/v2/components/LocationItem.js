@@ -1,6 +1,9 @@
 import { card } from "./Card";
 import VenueDetails from "./VenueDetails";
 import { ViewInMapButton } from "./ItemActions";
+import { arial } from "../lib/format";
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export default function LocationItem({ item, onViewInMap }) {
   return (
@@ -13,6 +16,9 @@ export default function LocationItem({ item, onViewInMap }) {
         hours={item.hours}
         gap="gap-[3px]"
       />
+      <p className={`${arial} text-[12px] text-[#6b6b6b]`}>
+        {plural(item.exhibitionCount ?? 0, "exhibition")} · {plural(item.eventCount ?? 0, "event")}
+      </p>
       {onViewInMap && <ViewInMapButton onClick={onViewInMap} />}
     </div>
   );

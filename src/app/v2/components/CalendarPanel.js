@@ -1,6 +1,6 @@
 "use client";
 
-import { arial, inter, DATE_PRESETS, inDateRange } from "../lib/format";
+import { arial, DATE_PRESETS, inDateRange } from "../lib/format";
 
 // Replaces the list while CALENDAR is open, like FiltersPanel. Same choices as the
 // original app's "When" picker: preset ranges (left) and custom start/end dates (right).
@@ -35,7 +35,7 @@ export default function CalendarPanel({ tab, base, preset, range, setDate }) {
                 aria-pressed={selected}
                 disabled={count === 0 && !selected}
                 onClick={() => setDate(p.key, r)}
-                className={`${inter} text-left text-[16px] disabled:cursor-not-allowed disabled:opacity-40 ${selected ? "underline" : "hover:underline"}`}
+                className={`${arial} text-left text-[16px] disabled:cursor-not-allowed disabled:opacity-40 ${selected ? "underline" : "hover:underline"}`}
               >
                 {p.label} ({count})
               </button>
@@ -64,12 +64,12 @@ function Column({ heading, children }) {
 function DateField({ label, value, onChange }) {
   return (
     <label className="flex w-full flex-col gap-[6px]">
-      <span className={`${inter} text-[12px]`}>{label}</span>
+      <span className={`${arial} text-[12px]`}>{label}</span>
       <input
         type="date"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`${inter} h-[43px] w-full min-w-0 rounded-[13px] border border-black bg-transparent px-[9px] text-[16px] focus:outline-none`}
+        className={`${arial} h-[43px] w-full min-w-0 rounded-[13px] border border-black bg-transparent px-[9px] text-[16px] focus:outline-none`}
       />
     </label>
   );

@@ -4,8 +4,8 @@ import DetailShell, { SectionHeading } from "../../components/DetailShell";
 import VenueDetails from "../../components/VenueDetails";
 import EventItem from "../../components/EventItem";
 import { ShareButton, StarButton } from "../../components/ItemActions";
-import { getV2Show } from "../../lib/data";
-import { arial, dateRange } from "../../lib/format";
+import { getV2Show, getV2VenuePoints } from "../../lib/data";
+import { arial, dateRange, isOpenToday, todayLA } from "../../lib/format";
 
 export const revalidate = 60;
 
@@ -19,22 +19,34 @@ export default async function V2ShowPage({ params }) {
   const { slug } = await params;
   const show = await getV2Show(slug);
   if (!show) notFound();
+  const points = await getV2VenuePoints();
 
   const point = show.locationGeolocation && {
     name: show.locationName,
     slug: show.locationSlug,
+    open: show.StartDate <= todayLA() && isOpenToday(show.venue?.hours),
     ...show.locationGeolocation,
   };
 
   return (
-    <DetailShell backHref="/v2" venuePoint={point}>
+    <DetailShell
+      backHref="/v2"
+      venuePoint={point}
+      points={points}
+      actions={
+        <div className="flex shrink-0 items-center gap-[10px]">
+          <StarButton />
+          <ShareButton title={show.Event} path={`/show/${show.slug}`} />
+        </div>
+      }
+    >
       {show.eventImageUrl ? (
-        <img src={show.eventImageUrl} alt="" className="h-[294px] w-full object-cover" />
+        <img src={show.eventImageUrl} alt="" className="h-auto w-full" />
       ) : (
         <div className="h-[294px] w-full bg-[#f2f2f2]" />
       )}
 
-      <div className="mt-[12px] flex items-start justify-between gap-4">
+      <div className="mt-[12px]">
         <div className={`${arial} flex max-w-[470px] flex-col gap-[7px] text-[16px]`}>
           <h1 className="text-[32px] font-bold leading-[1.2]">{show.Event}</h1>
           <p className="leading-[1.2]">{dateRange(show.StartDate, show.EndDate)}</p>
@@ -44,10 +56,6 @@ export default async function V2ShowPage({ params }) {
             </Link>
           )}
           {show.description && <p className="whitespace-pre-line leading-[1.4]">{show.description}</p>}
-        </div>
-        <div className="flex shrink-0 items-center gap-[10px]">
-          <StarButton />
-          <ShareButton title={show.Event} path={`/show/${show.slug}`} />
         </div>
       </div>
 

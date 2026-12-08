@@ -9,7 +9,7 @@ import LocationItem from "./LocationItem";
 import FiltersPanel from "./FiltersPanel";
 import CalendarPanel from "./CalendarPanel";
 import VenueMap from "./VenueMap";
-import { arial, inter, TAB_FILTERS, FURTHER, DATE_PRESETS, inDateRange } from "../lib/format";
+import { arial, TAB_FILTERS, FURTHER, DATE_PRESETS, inDateRange, isOpenToday, todayLA } from "../lib/format";
 
 const TABS = [
   { key: "exhibitions", label: "EXHIBITIONS", href: "/v2" },
@@ -22,7 +22,8 @@ const KINDS = {
   exhibitions: {
     county: (i) => i.locationCounty,
     searchText: (i) => [i.Event, i.locationName],
-    point: (i) => i.locationGeolocation && { name: i.locationName, slug: i.locationSlug, ...i.locationGeolocation },
+    // Green only once the show has opened and the venue is open today
+    point: (i) => i.locationGeolocation && { name: i.locationName, slug: i.locationSlug, open: i.StartDate <= todayLA() && isOpenToday(i.locationHours), ...i.locationGeolocation },
     empty: "No exhibitions match.",
     Item: ExhibitionItem,
     listGap: "gap-[10px]",
@@ -30,7 +31,7 @@ const KINDS = {
   events: {
     county: (i) => i.locationCounty,
     searchText: (i) => [i.title, i.relatedShow, i.locationName],
-    point: (i) => i.locationGeolocation && { name: i.locationName, slug: i.locationSlug, ...i.locationGeolocation },
+    point: (i) => i.locationGeolocation && { name: i.locationName, slug: i.locationSlug, open: isOpenToday(i.locationHours), ...i.locationGeolocation },
     empty: "No events match.",
     Item: EventItem,
     listGap: "gap-[10px]",
@@ -38,7 +39,7 @@ const KINDS = {
   locations: {
     county: (i) => i.county,
     searchText: (i) => [i.name, i.address],
-    point: (i) => i.geolocation && { name: i.name, slug: i.slug, ...i.geolocation },
+    point: (i) => i.geolocation && { name: i.name, slug: i.slug, open: i.hasCurrentShows && isOpenToday(i.hours), inactive: !i.hasShows, ...i.geolocation },
     empty: "No locations match.",
     Item: LocationItem,
     listGap: "gap-[10px]",
@@ -104,6 +105,7 @@ export default function Browse({ tab, items }) {
       if (!p?.name) continue;
       const v = byVenue.get(p.name) ?? { ...p, count: 0 };
       v.count += 1;
+      v.open ||= p.open; // a venue is green if any of its listed shows is on view today
       byVenue.set(p.name, v);
     }
     return [...byVenue.values()];
@@ -170,22 +172,45 @@ export default function Browse({ tab, items }) {
         <select
           value={county}
           onChange={(e) => setCounty(e.target.value)}
-          className={`${inter} h-[38px] w-[197px] cursor-pointer appearance-none rounded-[13px] bg-white px-3 text-center text-[12px] uppercase focus:outline-none`}
+          className={`${arial} h-[38px] w-[197px] cursor-pointer appearance-none rounded-[13px] bg-white px-[28px] text-center text-[12px] uppercase focus:outline-none`}
         >
           <option value="">SELECT A COUNTY</option>
           {counties.map((c) => (
             <option key={c} value={c}>{c}</option>
           ))}
         </select>
+        {county ? (
+          // Sits over the select, so clicking it clears instead of opening the list
+          <button
+            type="button"
+            onClick={() => setCounty("")}
+            aria-label={`Clear ${county}`}
+            className="absolute right-[6px] top-1/2 flex h-[26px] w-[26px] -translate-y-1/2 items-center justify-center rounded-full hover:bg-[#f5f5f5]"
+          >
+            <svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true">
+              <path d="M1 1l7 7M8 1L1 8" fill="none" stroke="currentColor" strokeWidth="1.3" />
+            </svg>
+          </button>
+        ) : (
+          <svg
+            width="10"
+            height="6"
+            viewBox="0 0 10 6"
+            aria-hidden="true"
+            className="pointer-events-none absolute right-[14px] top-1/2 -translate-y-1/2"
+          >
+            <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.3" />
+          </svg>
+        )}
       </label>
     </div>
   );
 
   return (
-    <div className="flex gap-[24px] lg:h-[calc(100dvh-128px)] lg:min-h-[600px]">
+    <div className="flex gap-[24px] lg:h-[calc(100dvh-97px)] lg:min-h-[600px]">
       <div className="flex w-full min-w-0 flex-col gap-[13px] lg:w-[528px] lg:shrink-0">
         {/* Tabs */}
-        <nav className={`${inter} flex h-[30px] w-full items-center justify-between text-[16px] lg:w-[298px]`}>
+        <nav className={`${arial} flex h-[30px] w-full items-center justify-between text-[16px] lg:w-[298px]`}>
           {TABS.map((t) => (
             <Link
               key={t.key}
@@ -210,7 +235,7 @@ export default function Browse({ tab, items }) {
         {/* Mobile: filters, search, calendar, map/list toggle */}
         <div className="flex flex-col gap-[13px] lg:hidden">
           <div className="flex h-[30px] items-center justify-between">
-            <div className={`${inter} flex w-[256px] items-center justify-between text-[12px]`}>
+            <div className={`${arial} flex w-[256px] items-center justify-between text-[12px]`}>
               <FiltersButton open={panel === "filters"} onClick={() => togglePanel("filters")} />
               <button
                 type="button"
@@ -226,7 +251,7 @@ export default function Browse({ tab, items }) {
             <button
               type="button"
               onClick={() => setMobileMap((m) => !m)}
-              className={`${inter} h-[30px] w-[94px] rounded-[16px] bg-[#f5f5f5] text-[12px]`}
+              className={`${arial} h-[30px] w-[94px] rounded-[16px] bg-[#f5f5f5] text-[12px]`}
             >
               {mobileMap ? "List View" : "Map View"}
             </button>
@@ -237,7 +262,7 @@ export default function Browse({ tab, items }) {
         {chips.length > 0 && !panel && (
           <>
             <DashedRule className="text-[#e3e3e3]" />
-            <ActiveChips chips={chips} onClear={clearAll} />
+            <ActiveChips chips={chips} onClear={clearAll} count={visible.length} tab={tab} />
           </>
         )}
 
@@ -310,17 +335,27 @@ function shortRange(range) {
 }
 
 // Row of the filters in effect, each removable, with a clear-all at the far right
-function ActiveChips({ chips, onClear }) {
+const NOUNS = {
+  exhibitions: ["exhibition", "exhibitions"],
+  events: ["event", "events"],
+  locations: ["location", "locations"],
+};
+
+function ActiveChips({ chips, onClear, count, tab }) {
+  const [one, many] = NOUNS[tab];
   return (
-    <div className="flex items-start justify-between gap-[12px] lg:w-[515px]">
-      <ul className="flex min-w-0 flex-wrap gap-[6px]" aria-label="Active filters">
+    <div className="flex items-start gap-[12px] lg:w-[515px]">
+      <p className={`${arial} flex h-[30px] shrink-0 items-center text-[12px] uppercase`} aria-live="polite">
+        {count} {count === 1 ? one : many}
+      </p>
+      <ul className="flex min-w-0 flex-1 flex-wrap gap-[6px]" aria-label="Active filters">
         {chips.map((c) => (
           <li key={c.key}>
             <button
               type="button"
               onClick={c.remove}
               aria-label={`Remove ${c.label}`}
-              className={`${inter} flex h-[30px] items-center gap-[6px] rounded-[16px] px-[12px] text-[12px] ${c.further ? "bg-[#edcf25]" : "bg-[#f5f5f5]"}`}
+              className={`${arial} flex h-[30px] items-center gap-[6px] rounded-[16px] px-[12px] text-[12px] ${c.further ? "bg-[#edcf25]" : "bg-[#f5f5f5]"}`}
             >
               {c.label}
               <svg width="8" height="8" viewBox="0 0 12 12" aria-hidden="true">
@@ -330,7 +365,7 @@ function ActiveChips({ chips, onClear }) {
           </li>
         ))}
       </ul>
-      <button type="button" onClick={onClear} className={`${inter} h-[30px] shrink-0 text-[12px] underline`}>
+      <button type="button" onClick={onClear} className={`${arial} h-[30px] shrink-0 text-[12px] underline`}>
         CLEAR ALL
       </button>
     </div>
@@ -359,14 +394,14 @@ function PaneShell({ label, count, onClose, onReset, children }) {
           type="button"
           onClick={onReset ?? undefined}
           disabled={!onReset}
-          className={`${inter} h-[43px] flex-1 rounded-[13px] border border-black text-[12px] uppercase disabled:cursor-not-allowed disabled:opacity-40`}
+          className={`${arial} h-[43px] flex-1 rounded-[13px] border border-black text-[12px] uppercase disabled:cursor-not-allowed disabled:opacity-40`}
         >
           Clear Filters
         </button>
         <button
           type="button"
           onClick={onClose}
-          className={`${inter} h-[43px] flex-1 rounded-[13px] bg-black text-[12px] uppercase text-white hover:bg-[#333]`}
+          className={`${arial} h-[43px] flex-1 rounded-[13px] bg-black text-[12px] uppercase text-white hover:bg-[#333]`}
         >
           View Listings ({count})
         </button>
@@ -398,7 +433,7 @@ function FiltersButton({ open, onClick }) {
       type="button"
       aria-expanded={open}
       onClick={onClick}
-      className={`${inter} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[5px] rounded-[26px] px-[8px] text-[12px] ${open ? "bg-[#f5f5f5]" : ""}`}
+      className={`${arial} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[5px] rounded-[26px] px-[8px] text-[12px] ${open ? "bg-[#f5f5f5]" : ""}`}
     >
       FILTERS
       <img src="/v2/icons/filters.svg" alt="" width={15} height={12} />
@@ -414,7 +449,7 @@ function CalendarButton({ open, onClick, disabled, label }) {
       aria-expanded={open}
       onClick={onClick}
       disabled={disabled}
-      className={`${inter} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[9px] rounded-[26px] px-[8px] text-[12px] disabled:cursor-not-allowed disabled:opacity-40 ${open ? "bg-[#f5f5f5]" : ""}`}
+      className={`${arial} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[9px] rounded-[26px] px-[8px] text-[12px] disabled:cursor-not-allowed disabled:opacity-40 ${open ? "bg-[#f5f5f5]" : ""}`}
     >
       {/* The phone row has no room for the range name, so it just underlines CALENDAR */}
       {label ? (

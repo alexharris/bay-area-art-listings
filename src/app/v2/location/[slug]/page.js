@@ -3,8 +3,8 @@ import DetailShell, { SectionHeading } from "../../components/DetailShell";
 import VenueDetails from "../../components/VenueDetails";
 import ExhibitionItem from "../../components/ExhibitionItem";
 import EventItem from "../../components/EventItem";
-import { getV2Location } from "../../lib/data";
-import { arial } from "../../lib/format";
+import { getV2Location, getV2VenuePoints } from "../../lib/data";
+import { arial, isOpenToday } from "../../lib/format";
 
 export const revalidate = 60;
 
@@ -18,11 +18,12 @@ export default async function V2LocationPage({ params }) {
   const { slug } = await params;
   const location = await getV2Location(slug);
   if (!location) notFound();
+  const points = await getV2VenuePoints();
 
-  const point = location.geolocation && { name: location.name, ...location.geolocation };
+  const point = location.geolocation && { name: location.name, open: location.hasCurrentShows && isOpenToday(location.hours), inactive: !location.hasShows, ...location.geolocation };
 
   return (
-    <DetailShell backHref="/v2/locations" venuePoint={point}>
+    <DetailShell backHref="/v2/locations" venuePoint={point} points={points}>
       <div className="flex flex-col gap-[22px]">
         <h1 className={`${arial} max-w-[470px] text-[32px] font-bold leading-[1.2]`}>{location.name}</h1>
 

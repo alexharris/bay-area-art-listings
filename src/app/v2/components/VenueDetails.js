@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { arial, inter, todaysHours, displayUrl, href } from "../lib/format";
+import { arial, todaysHours, displayUrl, href } from "../lib/format";
 
 // Venue name (optional), address, website and today's hours
 export default function VenueDetails({ name, nameHref, address, url, hours, gap = "" }) {
@@ -15,9 +15,9 @@ export default function VenueDetails({ name, nameHref, address, url, hours, gap 
           )}
         </p>
       )}
-      {address && <p className={`${inter} leading-[1.4]`}>{address}</p>}
+      {address && <p className={`${arial} leading-[1.4]`}>{address}</p>}
       {url && (
-        <a href={href(url)} target="_blank" rel="noopener noreferrer" className={`${inter} leading-[1.4] hover:underline`}>
+        <a href={href(url)} target="_blank" rel="noopener noreferrer" className={`${arial} leading-[1.4] hover:underline`}>
           {displayUrl(url)}
         </a>
       )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { arial, inter, TAB_FILTERS, FURTHER } from "../lib/format";
+import { arial, TAB_FILTERS, FURTHER } from "../lib/format";
 
 // Replaces the list while FILTERS is open: a Further Triennial chip, then
 // County and Filters columns (Locations has no Filters column). Selected options are underlined.
@@ -18,7 +18,7 @@ export default function FiltersPanel({ tab, base, counties, county, setCounty, a
             aria-pressed={furtherOn}
             onClick={() => toggle(FURTHER.key)}
             disabled={furtherCount === 0 && !furtherOn}
-            className={`${inter} h-[27px] rounded-[16px] bg-[#edcf25] px-[15px] text-[16px] disabled:cursor-not-allowed disabled:opacity-40 ${furtherOn ? "underline" : ""}`}
+            className={`${arial} h-[27px] rounded-[16px] bg-[#edcf25] px-[15px] text-[16px] disabled:cursor-not-allowed disabled:opacity-40 ${furtherOn ? "underline" : ""}`}
           >
             {FURTHER.label} ({furtherCount})
           </button>
@@ -73,7 +73,7 @@ function Option({ selected, disabled, onClick, children }) {
       aria-pressed={selected}
       disabled={disabled}
       onClick={onClick}
-      className={`${inter} text-left text-[16px] disabled:cursor-not-allowed disabled:opacity-40 ${selected ? "underline" : "hover:underline"}`}
+      className={`${arial} text-left text-[16px] disabled:cursor-not-allowed disabled:opacity-40 ${selected ? "underline" : "hover:underline"}`}
     >
       {children}
     </button>

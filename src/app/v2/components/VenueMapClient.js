@@ -5,8 +5,37 @@ import { useRouter } from "next/navigation";
 import { MapContainer, TileLayer, CircleMarker, Tooltip, ZoomControl, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { arial } from "../lib/format";
 
 const SF = [37.7749, -122.4194];
+
+// Grey for venues with no exhibitions listed, green for a show on view at a venue open
+// today, yellow otherwise (closed today, or shows not open yet)
+// Hot purple marks the venue a detail page is about
+const COLORS = { open: "#57AF41", closed: "#EDCF25", inactive: "#D4D4D4", highlight: "#E020F0" };
+const dot = (p) => (p.inactive ? COLORS.inactive : p.open ? COLORS.open : COLORS.closed);
+
+// Bottom-left key. Green always; grey only where grey dots can appear (the Locations
+// map and venue pages).
+function Legend({ points, highlight }) {
+  const rows = [
+    ...(highlight ? [[COLORS.highlight, "This venue"]] : []),
+    [COLORS.open, "Open today"],
+    ...(points.some((p) => p.inactive) ? [[COLORS.inactive, "No exhibitions listed"]] : []),
+  ];
+  return (
+    <div
+      className={`${arial} absolute bottom-[26px] left-[10px] z-[1000] flex flex-col gap-[8px] rounded-[10px] bg-white px-[12px] py-[8px] text-[14px] leading-none`}
+    >
+      {rows.map(([color, label]) => (
+        <div key={label} className="flex items-center gap-[8px]">
+          <span className="h-[14px] w-[14px] rounded-full" style={{ backgroundColor: color }} />
+          {label}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 // Re-fit when the county changes. With `focus`, centre on that one venue instead.
 function Fit({ county, points, focus }) {
@@ -45,8 +74,24 @@ function FlyToTarget({ target, markers }) {
   return null;
 }
 
-// points: [{ name, slug, lat, lng, count? }]
-export default function VenueMapClient({ points, county = "", focus = null, target = null }) {
+// Grey (inactive) dots sit beneath the others. Leaflet stacks layers in the order they
+// were added, so restack whenever the set of points changes.
+// The highlighted venue goes on top of everything.
+function StackInactiveBelow({ points, markers, highlight }) {
+  useEffect(() => {
+    // Wait a frame: markers added in this render aren't on the map yet
+    const id = requestAnimationFrame(() => {
+      for (const p of points) if (p.inactive) markers.current[p.name]?.bringToBack();
+      if (highlight) markers.current[highlight]?.bringToFront();
+    });
+    return () => cancelAnimationFrame(id);
+  }, [points, markers, highlight]);
+  return null;
+}
+
+// points: [{ name, slug, lat, lng, count?, open?, inactive? }]
+// highlight: name of a venue to draw in purple (detail pages)
+export default function VenueMapClient({ points, county = "", focus = null, target = null, highlight = null }) {
   const router = useRouter();
   const markers = useRef({});
   return (
@@ -55,7 +100,7 @@ export default function VenueMapClient({ points, county = "", focus = null, targ
       zoom={focus ? 14 : 9}
       scrollWheelZoom
       zoomControl={false}
-      className="h-full w-full"
+      className="h-full w-full !font-[Arial,Helvetica,sans-serif] [&_.leaflet-control]:!font-[Arial,Helvetica,sans-serif] [&_.leaflet-tooltip]:!font-[Arial,Helvetica,sans-serif] [&_.leaflet-bar_a]:!font-[Arial,Helvetica,sans-serif] [&_.venue-dot]:[filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.35))]"
     >
       {/* Top-left is taken by the county dropdown */}
       <ZoomControl position="bottomright" />
@@ -73,20 +118,24 @@ export default function VenueMapClient({ points, county = "", focus = null, targ
             else delete markers.current[p.name];
           }}
           center={[p.lat, p.lng]}
-          radius={target?.name === p.name ? 10 : 6}
+          radius={target?.name === p.name || highlight === p.name ? 28 : 20}
           pathOptions={
-            target?.name === p.name
-              ? { color: "#000", weight: 2, fillColor: "#edcf25", fillOpacity: 1 }
-              : { color: "#000", weight: 1, fillColor: "#000", fillOpacity: 0.85 }
+            highlight === p.name
+              ? { color: COLORS.highlight, weight: 1, fillColor: COLORS.highlight, fillOpacity: 1, className: "venue-dot" }
+              : target?.name === p.name
+                ? { color: "#000", weight: 2, fillColor: dot(p), fillOpacity: 1, className: "venue-dot" }
+                : { color: dot(p), weight: 1, fillColor: dot(p), fillOpacity: 1, className: "venue-dot" }
           }
           eventHandlers={p.slug ? { click: () => router.push(`/v2/location/${p.slug}`) } : undefined}
         >
-          <Tooltip direction="top" offset={[0, -8]}>
+          <Tooltip direction="top" offset={[0, target?.name === p.name || highlight === p.name ? -26 : -18]}>
             {p.name}
             {p.count ? ` · ${p.count}` : ""}
           </Tooltip>
         </CircleMarker>
       ))}
+      <StackInactiveBelow points={points} markers={markers} highlight={highlight} />
+      <Legend points={points} highlight={highlight} />
     </MapContainer>
   );
 }

@@ -32,7 +32,7 @@ export function ViewInMapButton({ onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex h-[22px] items-center rounded-[16px] bg-[#f5f5f5] px-[10px] font-[family-name:var(--font-inter)] text-[11px] hover:bg-[#ebebeb]"
+      className="flex h-[22px] items-center rounded-[16px] bg-[#f5f5f5] px-[10px] font-[Arial,Helvetica,sans-serif] text-[11px] hover:bg-[#ebebeb]"
     >
       View in Map
     </button>

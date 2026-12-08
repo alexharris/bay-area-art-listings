@@ -20,7 +20,8 @@ export default async function getEvents() {
         "locationCity": coalesce(Location->City, listing->Location->City),
         "locationCounty": coalesce(Location->county, listing->Location->county),
         "locationUrl": coalesce(Location->Url, listing->Location->Url),
-        "locationGeolocation": coalesce(Location->Geolocation, listing->Location->Geolocation)
+        "locationGeolocation": coalesce(Location->Geolocation, listing->Location->Geolocation),
+        "locationHours": coalesce(Location->Hours, listing->Location->Hours)
       }
     `, { today });
 }
