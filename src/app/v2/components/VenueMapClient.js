@@ -95,12 +95,14 @@ export default function VenueMapClient({ points, county = "", focus = null, targ
   const router = useRouter();
   const markers = useRef({});
   return (
+    <>
+    <DotShadowFilter />
     <MapContainer
       center={focus ? [focus.lat, focus.lng] : SF}
       zoom={focus ? 14 : 9}
       scrollWheelZoom
       zoomControl={false}
-      className="h-full w-full !font-[Arial,Helvetica,sans-serif] [&_.leaflet-control]:!font-[Arial,Helvetica,sans-serif] [&_.leaflet-tooltip]:!font-[Arial,Helvetica,sans-serif] [&_.leaflet-bar_a]:!font-[Arial,Helvetica,sans-serif] [&_.venue-dot]:[filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.35))]"
+      className="h-full w-full !font-[Arial,Helvetica,sans-serif] [&_.leaflet-control]:!font-[Arial,Helvetica,sans-serif] [&_.leaflet-tooltip]:!font-[Arial,Helvetica,sans-serif] [&_.leaflet-bar_a]:!font-[Arial,Helvetica,sans-serif] [&_.venue-dot]:[filter:url(#venue-dot-shadow)]"
     >
       {/* Top-left is taken by the county dropdown */}
       <ZoomControl position="bottomright" />
@@ -141,5 +143,31 @@ export default function VenueMapClient({ points, county = "", focus = null, targ
       <StackInactiveBelow points={points} markers={markers} highlight={highlight} />
       <Legend points={points} highlight={highlight} />
     </MapContainer>
+    </>
+  );
+}
+
+// Soft shadow under each dot, as an SVG filter. A CSS drop-shadow() on the dots works
+// in Chrome but not Safari, which ignores CSS filter functions on shapes inside an SVG;
+// filter: url(#…) pointing at a real <filter> works everywhere. Kept in the page at zero
+// size (display:none would stop the filter from rendering).
+function DotShadowFilter() {
+  return (
+    <svg width="0" height="0" aria-hidden="true" focusable="false" className="pointer-events-none absolute">
+      <defs>
+        <filter id="venue-dot-shadow" x="-50%" y="-50%" width="200%" height="200%" colorInterpolationFilters="sRGB">
+          {/* Equivalent of drop-shadow(0 1px 2px rgba(0,0,0,0.35)) */}
+          <feGaussianBlur in="SourceAlpha" stdDeviation="1" />
+          <feOffset dy="1" result="offset" />
+          <feComponentTransfer in="offset" result="shadow">
+            <feFuncA type="linear" slope="0.35" />
+          </feComponentTransfer>
+          <feMerge>
+            <feMergeNode in="shadow" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+    </svg>
   );
 }

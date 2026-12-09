@@ -61,17 +61,28 @@ function toLocation(l) {
 
 // The Sanity fetchers bypass Next's fetch cache, so cache their trimmed results here.
 // Every tab and detail page shares these, so moving around the site doesn't re-query.
+// Bump DATA_VERSION whenever a cached function's output changes shape: the cache key
+// doesn't change with the code, so old entries would otherwise keep being served.
 const CACHE = { revalidate: 60 };
+const DATA_VERSION = "2";
 
 export const getV2Listings = unstable_cache(
   async () => ((await getListings()) ?? []).map(toListing),
-  ["v2-listings"],
+  ["v2-listings", DATA_VERSION],
   CACHE
 );
 
+// Events borrow their exhibition's image, matched by title like the "Part of" link
 export const getV2Events = unstable_cache(
-  async () => ((await getEvents()) ?? []).map(toEvent),
-  ["v2-events"],
+  async () => {
+    const [events, listings] = await Promise.all([getEvents(), getV2Listings()]);
+    const images = new Map(listings.filter((l) => l.eventImageUrl).map((l) => [l.Event, l.eventImageUrl]));
+    return (events ?? []).map((e) => ({
+      ...toEvent(e),
+      imageUrl: (e.relatedShow && images.get(e.relatedShow)) ?? null,
+    }));
+  },
+  ["v2-events", DATA_VERSION],
   CACHE
 );
 
@@ -135,7 +146,7 @@ export const getV2Locations = unstable_cache(
     );
     return rows.map(toLocation);
   },
-  ["v2-locations"],
+  ["v2-locations", DATA_VERSION],
   CACHE
 );
 
