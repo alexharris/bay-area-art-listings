@@ -1,5 +1,6 @@
 // Server-side data for the v2 pages. Reuses the existing Sanity fetchers and
 // trims each record down to the fields the v2 UI reads.
+import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { client } from "@/sanity/lib/client";
 import getListings from "../../components/getListings";
@@ -122,7 +123,7 @@ export async function getV2LocationsWithShows(preloaded) {
 
 // Every venue as a map dot, coloured like the Locations map. For the detail pages,
 // which show all venues with the current one highlighted.
-export async function getV2VenuePoints() {
+export const getV2VenuePoints = cache(async () => {
   const venues = await getV2LocationsWithShows();
   // Markers are keyed by name and a few venues share one, so keep the first of each
   const seen = new Set();
@@ -135,7 +136,7 @@ export async function getV2VenuePoints() {
       inactive: !l.hasShows,
       ...l.geolocation,
     }));
-}
+});
 
 export const getV2Locations = unstable_cache(
   async () => {
@@ -158,32 +159,50 @@ export async function getV2BrowseData() {
   return { exhibitions: listings, events, locations };
 }
 
-// One current exhibition by slug, with its description, venue and events
-export async function getV2Show(slug) {
-  const [raw, events] = await Promise.all([getListings(), getEvents()]);
-  const item = (raw ?? []).find((l) => generateSlug(l.Event) === slug);
+// The detail-page fields the list pages don't need (descriptions can be long, so they
+// stay out of the browse data sent to the browser), keyed by slug
+const getV2ShowExtras = unstable_cache(
+  async () =>
+    Object.fromEntries(
+      ((await getListings()) ?? []).map((item) => [
+        generateSlug(item.Event),
+        {
+          description: extractPortableTextContent(item.Notes).replace(/\+\+\+/g, "\n").trim(),
+          locationAddress: item.locationAddress ?? null,
+          locationUrl: item.locationUrl ?? null,
+        },
+      ])
+    ),
+  ["v2-show-extras", DATA_VERSION],
+  CACHE
+);
+
+// One current exhibition by slug, with its description, venue and events. Built from the
+// cached data, and wrapped in cache() so generateMetadata and the page share one call.
+export const getV2Show = cache(async (slug) => {
+  const [listings, events, extras] = await Promise.all([getV2Listings(), getV2Events(), getV2ShowExtras()]);
+  const item = listings.find((l) => l.slug === slug);
   if (!item) return null;
-  const description = extractPortableTextContent(item.Notes)
-    .replace(/\+\+\+/g, "\n")
-    .trim();
+  const extra = extras[slug] ?? {};
   return {
-    ...toListing(item),
-    description,
+    ...item,
+    description: extra.description ?? "",
     venue: item.locationName
       ? {
           name: item.locationName,
-          slug: generateSlug(item.locationName),
-          address: item.locationAddress ?? null,
-          url: item.locationUrl ?? null,
-          hours: item.locationHours ?? null,
+          slug: item.locationSlug,
+          address: extra.locationAddress ?? null,
+          url: extra.locationUrl ?? null,
+          hours: item.locationHours,
         }
       : null,
-    events: (events ?? []).filter((e) => e.relatedShow === item.Event).map(toEvent),
+    // Without the borrowed image: on the show's own page it would just repeat the hero
+    events: events.filter((e) => e.relatedShow === item.Event).map(({ imageUrl, ...e }) => e),
   };
-}
+});
 
 // One venue by slug, with its current exhibitions and upcoming events
-export async function getV2Location(slug) {
+export const getV2Location = cache(async (slug) => {
   const [locations, listings, events] = await Promise.all([
     getV2Locations(),
     getV2Listings(),
@@ -197,4 +216,4 @@ export async function getV2Location(slug) {
     exhibitions: listings.filter((l) => l.locationName === location.name),
     events: events.filter((e) => e.locationName === location.name),
   };
-}
+});

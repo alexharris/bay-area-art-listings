@@ -1,26 +1,29 @@
 import BackButton from "./BackButton";
-import VenueMap from "./VenueMap";
+import { MapView } from "./MapFrame";
 import { arial } from "../lib/format";
 
-// Scrolling content column on the left (starting with the back button), map centred
-// on the venue on the right. Both sit directly under the header, like the list pages.
+// Scrolling content column (starting with the back button). The map centred on the
+// venue is the layout's (see MapFrame) on desktop, and sits below the content on phones.
 // `points` is every venue; the one in `venuePoint` is highlighted and centred.
 // `actions` (optional) sit at the right end of the back button's row.
 export default function DetailShell({ backHref, venuePoint, points, actions, children }) {
   return (
-    <div className="flex flex-col gap-[24px] lg:h-[calc(100dvh-97px)] lg:min-h-[600px] lg:flex-row">
-      <div className="flex min-w-0 flex-col gap-[15px] pb-6 lg:w-[528px] lg:shrink-0 lg:overflow-y-auto">
+    <div className="flex flex-col gap-[24px] lg:h-full">
+      <div className="flex min-w-0 flex-col gap-[15px] pb-6 lg:h-full lg:overflow-y-auto">
         <div className="flex items-center justify-between gap-4">
           <BackButton fallbackHref={backHref} />
           {actions}
         </div>
         <div>{children}</div>
       </div>
-      {venuePoint && (
-        <div className="h-[300px] min-w-0 lg:h-auto lg:flex-1">
-          <VenueMap points={withVenue(points, venuePoint)} focus={venuePoint} highlight={venuePoint.name} />
-        </div>
-      )}
+      {/* Without a venue location there's nothing to centre on: all venues on desktop, no map on phones */}
+      <MapView
+        points={venuePoint ? withVenue(points, venuePoint) : (points ?? [])}
+        focus={venuePoint ?? null}
+        highlight={venuePoint?.name ?? null}
+        mobile={!!venuePoint}
+        className="h-[300px] min-w-0"
+      />
     </div>
   );
 }

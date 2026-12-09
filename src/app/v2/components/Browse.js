@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import DashedRule from "./DashedRule";
 import ExhibitionItem from "./ExhibitionItem";
@@ -8,7 +8,7 @@ import EventItem from "./EventItem";
 import LocationItem from "./LocationItem";
 import FiltersPanel from "./FiltersPanel";
 import CalendarPanel from "./CalendarPanel";
-import VenueMap from "./VenueMap";
+import { MapView, useIsDesktop } from "./MapFrame";
 import { arial, TAB_FILTERS, FURTHER, DATE_PRESETS, inDateRange, isOpenToday, todayLA } from "../lib/format";
 
 const TABS = [
@@ -48,7 +48,7 @@ const KINDS = {
 
 // data: { exhibitions, events, locations }. Every tab's list is already here, so a tab
 // click only swaps the list: the URL changes with pushState (which Next's router picks
-// up, so Back/Forward work) and the map stays mounted.
+// up, so Back/Forward work). The map itself lives in the layout (see MapFrame).
 export default function Browse({ initialTab, data }) {
   const pathname = usePathname();
   const tab = TABS.find((t) => t.href === pathname)?.key ?? initialTab;
@@ -73,15 +73,7 @@ export default function Browse({ initialTab, data }) {
     setMapTarget(null);
   }
 
-  // Only one Leaflet map is mounted: the side column on desktop, the toggled view on phones
-  const [isDesktop, setIsDesktop] = useState(null);
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1024px)");
-    const update = () => setIsDesktop(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
+  const isDesktop = useIsDesktop();
 
   const counties = useMemo(
     () => [...new Set(items.map(kind.county).filter(Boolean))].sort(),
@@ -179,51 +171,48 @@ export default function Browse({ initialTab, data }) {
 
   const { Item } = kind;
 
-  const map = (
-    <div className="relative h-full w-full">
-      <VenueMap points={points} county={county} target={mapTarget} />
-      <label className="absolute left-[9px] top-[9px] z-[1000]">
-        <span className="sr-only">County</span>
-        <select
-          value={county}
-          onChange={(e) => setCounty(e.target.value)}
-          className={`${arial} h-[38px] w-[197px] cursor-pointer appearance-none rounded-[13px] bg-white px-[28px] text-center text-[12px] uppercase focus:outline-none`}
+  // County picker, drawn over the map's top-left corner
+  const countyPicker = (
+    <label className="absolute left-[9px] top-[9px] z-[1000]">
+      <span className="sr-only">County</span>
+      <select
+        value={county}
+        onChange={(e) => setCounty(e.target.value)}
+        className={`${arial} h-[38px] w-[197px] cursor-pointer appearance-none rounded-[13px] bg-white px-[28px] text-center text-[12px] uppercase focus:outline-none`}
+      >
+        <option value="">SELECT A COUNTY</option>
+        {counties.map((c) => (
+          <option key={c} value={c}>{c}</option>
+        ))}
+      </select>
+      {county ? (
+        // Sits over the select, so clicking it clears instead of opening the list
+        <button
+          type="button"
+          onClick={() => setCounty("")}
+          aria-label={`Clear ${county}`}
+          className="absolute right-[6px] top-1/2 flex h-[26px] w-[26px] -translate-y-1/2 items-center justify-center rounded-full hover:bg-[#f5f5f5]"
         >
-          <option value="">SELECT A COUNTY</option>
-          {counties.map((c) => (
-            <option key={c} value={c}>{c}</option>
-          ))}
-        </select>
-        {county ? (
-          // Sits over the select, so clicking it clears instead of opening the list
-          <button
-            type="button"
-            onClick={() => setCounty("")}
-            aria-label={`Clear ${county}`}
-            className="absolute right-[6px] top-1/2 flex h-[26px] w-[26px] -translate-y-1/2 items-center justify-center rounded-full hover:bg-[#f5f5f5]"
-          >
-            <svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true">
-              <path d="M1 1l7 7M8 1L1 8" fill="none" stroke="currentColor" strokeWidth="1.3" />
-            </svg>
-          </button>
-        ) : (
-          <svg
-            width="10"
-            height="6"
-            viewBox="0 0 10 6"
-            aria-hidden="true"
-            className="pointer-events-none absolute right-[14px] top-1/2 -translate-y-1/2"
-          >
-            <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.3" />
+          <svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true">
+            <path d="M1 1l7 7M8 1L1 8" fill="none" stroke="currentColor" strokeWidth="1.3" />
           </svg>
-        )}
-      </label>
-    </div>
+        </button>
+      ) : (
+        <svg
+          width="10"
+          height="6"
+          viewBox="0 0 10 6"
+          aria-hidden="true"
+          className="pointer-events-none absolute right-[14px] top-1/2 -translate-y-1/2"
+        >
+          <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.3" />
+        </svg>
+      )}
+    </label>
   );
 
   return (
-    <div className="flex gap-[24px] lg:h-[calc(100dvh-97px)] lg:min-h-[600px]">
-      <div className="flex w-full min-w-0 flex-col gap-[13px] lg:w-[528px] lg:shrink-0">
+      <div className="flex w-full min-w-0 flex-col gap-[13px] lg:h-full">
         {/* Tabs */}
         <nav className={`${arial} flex h-[30px] w-full items-center justify-between text-[16px] lg:w-[298px]`}>
           {TABS.map((t) => (
@@ -291,9 +280,16 @@ export default function Browse({ initialTab, data }) {
 
         <DashedRule className="text-[#b9b9b9]" />
 
-        {mobileMap && isDesktop === false ? (
-          <div className="h-[calc(100dvh-215px)] min-h-[400px] lg:hidden">{map}</div>
-        ) : null}
+        {/* Desktop: the layout's map. Phones: inline here, when toggled to Map View. */}
+        <MapView
+          points={points}
+          county={county}
+          target={mapTarget}
+          mobile={mobileMap}
+          className="h-[calc(100dvh-215px)] min-h-[400px]"
+        >
+          {countyPicker}
+        </MapView>
 
         <div className={`${mobileMap ? "hidden lg:flex" : "flex"} min-h-0 flex-1 flex-col lg:overflow-y-auto`}>
           {panel === "calendar" && hasDates ? (
@@ -344,9 +340,6 @@ export default function Browse({ initialTab, data }) {
           )}
         </div>
       </div>
-
-      <div className="hidden min-w-0 flex-1 lg:block">{isDesktop && map}</div>
-    </div>
   );
 }
 

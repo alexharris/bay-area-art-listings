@@ -37,14 +37,16 @@ function Legend({ points, highlight }) {
   );
 }
 
-// Re-fit when the county changes. With `focus`, centre on that one venue instead.
+// Re-fit when the county changes. With `focus`, fly to that one venue instead.
 function Fit({ county, points, focus }) {
   const map = useMap();
   useEffect(() => {
     // A hidden (zero-size) map can't compute a view
     if (!map.getSize().x) return;
     if (focus) {
-      map.setView([focus.lat, focus.lng], 14);
+      // Animated, since the map stays mounted between pages: opening an exhibition or
+      // venue pans and zooms from wherever the map was to that venue
+      map.flyTo([focus.lat, focus.lng], 14, { duration: 1.2 });
       return;
     }
     if (!county || points.length === 0) {
@@ -58,6 +60,18 @@ function Fit({ county, points, focus }) {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [county, focus?.lat, focus?.lng]);
+  return null;
+}
+
+// The map stays mounted across pages and can be hidden (About) or resized, so keep
+// Leaflet's idea of its size in step with the container
+function TrackSize() {
+  const map = useMap();
+  useEffect(() => {
+    const ro = new ResizeObserver(() => map.invalidateSize());
+    ro.observe(map.getContainer());
+    return () => ro.disconnect();
+  }, [map]);
   return null;
 }
 
@@ -110,6 +124,7 @@ export default function VenueMapClient({ points, county = "", focus = null, targ
         attribution='&copy; <a href="https://stadiamaps.com/">Stadia Maps</a>, &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &copy; <a href="http://openstreetmap.org">OpenStreetMap</a> contributors'
         url="https://tiles.stadiamaps.com/tiles/outdoors/{z}/{x}/{y}{r}.png"
       />
+      <TrackSize />
       <Fit county={county} points={points} focus={focus} />
       <FlyToTarget target={target} markers={markers} />
       {points.map((p) => (
