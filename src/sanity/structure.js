@@ -55,10 +55,11 @@ const createMonthListItems = (S, year, counts = {}) => {
 };
 
 export const structure = async (S) => {
-  const [counts2024, counts2025, counts2026] = await Promise.all([
+  const [counts2024, counts2025, counts2026, counts2027] = await Promise.all([
     getMonthCounts(sanityClient, 2024),
     getMonthCounts(sanityClient, 2025),
     getMonthCounts(sanityClient, 2026),
+    getMonthCounts(sanityClient, 2027),
   ]);
 
   return S.list()
@@ -78,6 +79,9 @@ export const structure = async (S) => {
           S.list()
             .title('Years')
             .items([
+              S.listItem()
+                .title('2027')
+                .child(S.list().title('Months').items(createMonthListItems(S, 2027, counts2027))),
               S.listItem()
                 .title('2026')
                 .child(S.list().title('Months').items(createMonthListItems(S, 2026, counts2026))),
