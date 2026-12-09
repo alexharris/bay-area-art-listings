@@ -14,7 +14,7 @@ export default function ExhibitionItem({ item, onViewInMap }) {
         href={href}
         tabIndex={-1}
         aria-hidden="true"
-        className="h-[242px] w-full shrink-0 overflow-hidden rounded-[4px] bg-[#f2f2f2] lg:size-[150px]"
+        className="aspect-[11/8] w-full shrink-0 overflow-hidden rounded-[4px] bg-[#f2f2f2] lg:size-[150px]"
       >
         {item.eventImageUrl && (
           // Remote images from many hosts, so a plain img rather than next/image

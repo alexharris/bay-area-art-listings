@@ -43,7 +43,7 @@ export default async function V2ShowPage({ params }) {
       {show.eventImageUrl ? (
         <img src={show.eventImageUrl} alt="" className="h-auto w-full" />
       ) : (
-        <div className="h-[294px] w-full bg-[#f2f2f2]" />
+        <div className="aspect-video w-full bg-[#f2f2f2]" />
       )}
 
       <div className="mt-[12px]">

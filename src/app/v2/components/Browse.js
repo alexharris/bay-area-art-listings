@@ -212,9 +212,9 @@ export default function Browse({ initialTab, data }) {
   );
 
   return (
-      <div className="flex w-full min-w-0 flex-col gap-[13px] lg:h-full">
+      <div className="flex w-full min-w-0 flex-1 flex-col gap-[13px] lg:h-full">
         {/* Tabs */}
-        <nav className={`${arial} flex h-[30px] w-full items-center justify-between text-[16px] lg:w-[298px]`}>
+        <nav className={`${arial} flex h-[30px] w-full items-center justify-between text-[16px] lg:justify-start lg:gap-[21px]`}>
           {TABS.map((t) => (
             <a
               key={t.key}
@@ -238,7 +238,7 @@ export default function Browse({ initialTab, data }) {
         <DashedRule className="text-[#b9b9b9]" />
 
         {/* Desktop: search box, filters, calendar */}
-        <div className="hidden items-center justify-between gap-[24px] lg:flex lg:w-[515px]">
+        <div className="hidden items-center justify-between gap-[24px] lg:flex lg:pr-[13px]">
           <SearchBox query={query} setQuery={setQuery} />
           <FiltersButton open={panel === "filters"} onClick={() => togglePanel("filters")} />
           <CalendarButton {...calendarProps} />
@@ -247,7 +247,7 @@ export default function Browse({ initialTab, data }) {
         {/* Mobile: filters, search, calendar, map/list toggle */}
         <div className="flex flex-col gap-[13px] lg:hidden">
           <div className="flex h-[30px] items-center justify-between">
-            <div className={`${arial} flex w-[256px] items-center justify-between text-[12px]`}>
+            <div className={`${arial} flex items-center gap-[16px] text-[12px]`}>
               <FiltersButton open={panel === "filters"} onClick={() => togglePanel("filters")} />
               <button
                 type="button"
@@ -286,12 +286,12 @@ export default function Browse({ initialTab, data }) {
           county={county}
           target={mapTarget}
           mobile={mobileMap}
-          className="h-[calc(100dvh-215px)] min-h-[400px]"
+          className="mb-6 min-h-[400px] flex-1"
         >
           {countyPicker}
         </MapView>
 
-        <div className={`${mobileMap ? "hidden lg:flex" : "flex"} min-h-0 flex-1 flex-col lg:overflow-y-auto`}>
+        <div className={`${mobileMap ? "hidden lg:flex" : "flex"} min-h-0 flex-1 flex-col lg:overflow-y-auto lg:pr-[13px]`}>
           {panel === "calendar" && hasDates ? (
             <PaneShell
               label="Close calendar"
@@ -326,7 +326,7 @@ export default function Browse({ initialTab, data }) {
               />
             </PaneShell>
           ) : (
-            <ul className={`flex flex-col ${kind.listGap} pb-6 lg:w-[515px]`}>
+            <ul className={`flex flex-col ${kind.listGap} pb-6`}>
               {visible.map((item) => {
                 const point = kind.point(item);
                 return (
@@ -360,7 +360,7 @@ const NOUNS = {
 function ActiveChips({ chips, onClear, count, tab }) {
   const [one, many] = NOUNS[tab];
   return (
-    <div className="flex items-start gap-[12px] lg:w-[515px]">
+    <div className="flex items-start gap-[12px] lg:pr-[13px]">
       <p className={`${arial} flex h-[30px] shrink-0 items-center text-[12px] uppercase`} aria-live="polite">
         {count} {count === 1 ? one : many}
       </p>

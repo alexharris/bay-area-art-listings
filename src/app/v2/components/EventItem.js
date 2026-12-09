@@ -40,7 +40,7 @@ export default function EventItem({ item, showRelated = true, onViewInMap }) {
         href={`/v2/show/${item.relatedShowSlug}`}
         tabIndex={-1}
         aria-hidden="true"
-        className="h-[242px] w-full shrink-0 overflow-hidden rounded-[4px] bg-[#f2f2f2] lg:size-[150px]"
+        className="aspect-[11/8] w-full shrink-0 overflow-hidden rounded-[4px] bg-[#f2f2f2] lg:size-[150px]"
       >
         {/* Remote images from many hosts, so a plain img rather than next/image */}
         <img src={item.imageUrl} alt="" loading="lazy" className="size-full object-cover" />

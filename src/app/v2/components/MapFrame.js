@@ -52,8 +52,8 @@ export function MapFrame({ children }) {
   const noMap = NO_MAP.includes(pathname);
 
   return (
-    <div className={`flex gap-[24px] ${noMap ? "" : "lg:h-[calc(100dvh-97px)] lg:min-h-[600px]"}`}>
-      <div className={`flex w-full min-w-0 flex-col ${noMap ? "" : "lg:h-full lg:w-[528px] lg:shrink-0"}`}>
+    <div className={`flex flex-1 flex-col gap-[24px] lg:flex-row ${noMap ? "" : "lg:min-h-[600px]"}`}>
+      <div className={`flex w-full min-w-0 flex-1 flex-col ${noMap ? "" : "lg:w-[581px] lg:flex-none"}`}>
         {children}
       </div>
       <div className={`relative min-w-0 flex-1 ${noMap ? "hidden" : "hidden lg:block"}`}>
@@ -81,7 +81,9 @@ export function MapView({ points, county = "", focus = null, target = null, high
   if (isDesktop === false && mobile) {
     return (
       <div className={`relative ${className}`}>
-        <VenueMap points={points} county={county} focus={focus} target={target} highlight={highlight} />
+        <div className="absolute inset-0">
+          <VenueMap points={points} county={county} focus={focus} target={target} highlight={highlight} />
+        </div>
         {children}
       </div>
     );
