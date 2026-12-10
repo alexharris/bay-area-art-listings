@@ -195,5 +195,17 @@ export const listingType = defineType({
         input: GenerateInstagramButton,
       },
     }),
+    defineField({
+      name: 'sfawUrl',
+      group: 'details',
+      title: 'SFAW URL',
+      type: 'url',
+    }),
+    defineField({
+      name: 'furtherUrl',
+      group: 'details',
+      title: 'Further URL',
+      type: 'url',
+    }),
   ],
 })
