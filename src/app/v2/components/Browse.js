@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import DashedRule from "./DashedRule";
 import ExhibitionItem from "./ExhibitionItem";
@@ -74,6 +74,7 @@ export default function Browse({ initialTab, data }) {
   }
 
   const isDesktop = useIsDesktop();
+  const { stickyTopRef, stickyRef, navRef } = useHideOnScrollDown(isDesktop === false);
 
   const counties = useMemo(
     () => [...new Set(items.map(kind.county).filter(Boolean))].sort(),
@@ -213,6 +214,15 @@ export default function Browse({ initialTab, data }) {
 
   return (
       <div className="flex w-full min-w-0 flex-1 flex-col gap-[13px] lg:h-full">
+        <div ref={stickyTopRef} aria-hidden="true" className="-mb-[13px] lg:hidden" />
+        {/* Phones: this block sticks to the top of the screen. Scrolling down slides the nav rows
+            away, leaving the active filters pinned; any scroll up brings them back. */}
+        <div
+          ref={stickyRef}
+          style={{ transitionTimingFunction: "cubic-bezier(0.2, 0.8, 0.2, 1)" }}
+          className="sticky top-0 z-[1001] -mx-2 -mt-[12px] flex flex-col bg-white px-2 transition-transform duration-300 will-change-transform lg:static lg:z-auto lg:mx-0 lg:mt-0 lg:px-0 lg:transition-none lg:will-change-auto"
+        >
+        <div ref={navRef} className="flex flex-col gap-[13px] pb-[13px] pt-[12px] lg:pt-0">
         {/* Tabs */}
         <nav className={`${arial} flex h-[30px] w-full items-center justify-between text-[16px] lg:justify-start lg:gap-[21px]`}>
           {TABS.map((t) => (
@@ -270,15 +280,17 @@ export default function Browse({ initialTab, data }) {
           </div>
           {mobileSearchOpen && <SearchBox query={query} setQuery={setQuery} autoFocus />}
         </div>
+        </div>
 
         {chips.length > 0 && !panel && (
-          <>
+          <div className="flex flex-col gap-[13px] pb-[13px]">
             <DashedRule className="text-[#e3e3e3]" />
             <ActiveChips chips={chips} onClear={clearAll} count={visible.length} tab={tab} />
-          </>
+          </div>
         )}
 
         <DashedRule className="text-[#b9b9b9]" />
+        </div>
 
         {/* Desktop: the layout's map. Phones: inline here, when toggled to Map View. */}
         <MapView
@@ -341,6 +353,78 @@ export default function Browse({ initialTab, data }) {
         </div>
       </div>
   );
+}
+
+// Phones only: hides the nav rows while scrolling down once the sticky block has reached
+// the top of the screen, and shows them again on any scroll up. Direction comes from the
+// finger (or wheel), not from scrollY: on phones scrollY also moves on its own (scroll
+// anchoring as list items above render, the browser toolbar resizing), which would read
+// as scrolling down and hide the rows again mid-way through a scroll up.
+function useHideOnScrollDown(enabled) {
+  const stickyTopRef = useRef(null); // marks where the sticky block starts sticking
+  const stickyRef = useRef(null);
+  const navRef = useRef(null);
+
+  // The slide is set on the element directly rather than through state, so showing or
+  // hiding doesn't re-render the whole list mid-scroll (that made the animation stutter)
+  useEffect(() => {
+    const block = stickyRef.current;
+    if (!enabled) {
+      block.style.transform = "";
+      return;
+    }
+    const nav = navRef.current;
+    let hidden = false;
+    const apply = () => {
+      // Coming back down eases in more slowly than going away
+      block.style.transitionDuration = hidden ? "300ms" : "450ms";
+      block.style.transform = hidden ? `translate3d(0, -${nav.offsetHeight}px, 0)` : "";
+    };
+    const setNavHidden = (h) => {
+      if (h === hidden) return;
+      hidden = h;
+      apply();
+    };
+    const ro = new ResizeObserver(() => hidden && apply());
+    ro.observe(nav);
+
+    const stuck = () => window.scrollY > stickyTopRef.current.getBoundingClientRect().top + window.scrollY - 12;
+    // dy > 0: the page moves down (content scrolls up)
+    const move = (dy) => {
+      if (dy < 0) setNavHidden(false);
+      else if (dy > 0 && !hidden && stuck()) setNavHidden(true); // stuck() reads layout, so only when it matters
+    };
+
+    let touchY = null;
+    const onTouchStart = (e) => (touchY = e.touches[0].clientY);
+    const onTouchMove = (e) => {
+      const y = e.touches[0].clientY;
+      if (touchY == null || Math.abs(y - touchY) < 4) return;
+      move(touchY - y);
+      touchY = y;
+    };
+    const onWheel = (e) => move(e.deltaY);
+    // Back above the sticking point (momentum, keyboard, scrollTo): always show
+    const onScroll = () => {
+      if (hidden && !stuck()) setNavHidden(false);
+    };
+
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("wheel", onWheel, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("scroll", onScroll);
+      block.style.transform = "";
+      block.style.transitionDuration = "";
+    };
+  }, [enabled]);
+
+  return { stickyTopRef, stickyRef, navRef };
 }
 
 function shortRange(range) {
