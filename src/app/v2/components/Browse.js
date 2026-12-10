@@ -74,7 +74,7 @@ export default function Browse({ initialTab, data }) {
   }
 
   const isDesktop = useIsDesktop();
-  const { stickyTopRef, stickyRef, navRef } = useHideOnScrollDown(isDesktop === false);
+  const { listRef, stickyRef, navRef } = useHideOnScrollDown(isDesktop === false);
 
   const counties = useMemo(
     () => [...new Set(items.map(kind.county).filter(Boolean))].sort(),
@@ -214,7 +214,6 @@ export default function Browse({ initialTab, data }) {
 
   return (
       <div className="flex w-full min-w-0 flex-1 flex-col gap-[13px] lg:h-full">
-        <div ref={stickyTopRef} aria-hidden="true" className="-mb-[13px] lg:hidden" />
         {/* Phones: this block sticks to the top of the screen. Scrolling down slides the nav rows
             away, leaving the active filters pinned; any scroll up brings them back. */}
         <div
@@ -303,7 +302,7 @@ export default function Browse({ initialTab, data }) {
           {countyPicker}
         </MapView>
 
-        <div className={`${mobileMap ? "hidden lg:flex" : "flex"} min-h-0 flex-1 flex-col lg:overflow-y-auto lg:pr-[13px]`}>
+        <div ref={listRef} className={`${mobileMap ? "hidden lg:flex" : "flex"} min-h-0 flex-1 flex-col lg:overflow-y-auto lg:pr-[13px]`}>
           {panel === "calendar" && hasDates ? (
             <PaneShell
               label="Close calendar"
@@ -355,13 +354,13 @@ export default function Browse({ initialTab, data }) {
   );
 }
 
-// Phones only: hides the nav rows while scrolling down once the sticky block has reached
+// Phones only: hides the nav rows while scrolling down once the first card has reached
 // the top of the screen, and shows them again on any scroll up. Direction comes from the
 // finger (or wheel), not from scrollY: on phones scrollY also moves on its own (scroll
 // anchoring as list items above render, the browser toolbar resizing), which would read
 // as scrolling down and hide the rows again mid-way through a scroll up.
 function useHideOnScrollDown(enabled) {
-  const stickyTopRef = useRef(null); // marks where the sticky block starts sticking
+  const listRef = useRef(null); // the cards (or open pane) under the sticky block
   const stickyRef = useRef(null);
   const navRef = useRef(null);
 
@@ -386,11 +385,12 @@ function useHideOnScrollDown(enabled) {
     const ro = new ResizeObserver(() => hidden && apply());
     ro.observe(nav);
 
-    const stuck = () => window.scrollY > stickyTopRef.current.getBoundingClientRect().top + window.scrollY - 12;
+    // Only hide once the first card has scrolled up to the top of the screen
+    const pastFirstCard = () => listRef.current.getBoundingClientRect().top <= 0;
     // dy > 0: the page moves down (content scrolls up)
     const move = (dy) => {
       if (dy < 0) setNavHidden(false);
-      else if (dy > 0 && !hidden && stuck()) setNavHidden(true); // stuck() reads layout, so only when it matters
+      else if (dy > 0 && !hidden && pastFirstCard()) setNavHidden(true); // reads layout, so only when it matters
     };
 
     let touchY = null;
@@ -402,9 +402,9 @@ function useHideOnScrollDown(enabled) {
       touchY = y;
     };
     const onWheel = (e) => move(e.deltaY);
-    // Back above the sticking point (momentum, keyboard, scrollTo): always show
+    // Back above the first card (momentum, keyboard, scrollTo): always show
     const onScroll = () => {
-      if (hidden && !stuck()) setNavHidden(false);
+      if (hidden && !pastFirstCard()) setNavHidden(false);
     };
 
     window.addEventListener("touchstart", onTouchStart, { passive: true });
@@ -421,7 +421,7 @@ function useHideOnScrollDown(enabled) {
     };
   }, [enabled]);
 
-  return { stickyTopRef, stickyRef, navRef };
+  return { listRef, stickyRef, navRef };
 }
 
 function shortRange(range) {
