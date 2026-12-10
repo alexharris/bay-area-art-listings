@@ -220,7 +220,7 @@ export default function Browse({ initialTab, data }) {
         <div
           ref={stickyRef}
           style={{ transitionTimingFunction: "cubic-bezier(0.2, 0.8, 0.2, 1)" }}
-          className="sticky top-0 z-[1001] -mx-2 -mt-[12px] flex flex-col bg-white px-2 transition-transform duration-300 will-change-transform lg:static lg:z-auto lg:mx-0 lg:mt-0 lg:px-0 lg:transition-none lg:will-change-auto"
+          className="sticky top-0 z-[1001] -mx-2 -mt-[12px] flex flex-col bg-white px-2 transition-transform duration-[450ms] will-change-transform lg:static lg:z-auto lg:mx-0 lg:mt-0 lg:px-0 lg:transition-none lg:will-change-auto"
         >
         <div ref={navRef} className="flex flex-col gap-[13px] pb-[13px] pt-[12px] lg:pt-0">
         {/* Tabs */}
@@ -376,8 +376,6 @@ function useHideOnScrollDown(enabled) {
     const nav = navRef.current;
     let hidden = false;
     const apply = () => {
-      // Coming back down eases in more slowly than going away
-      block.style.transitionDuration = hidden ? "300ms" : "450ms";
       block.style.transform = hidden ? `translate3d(0, -${nav.offsetHeight}px, 0)` : "";
     };
     const setNavHidden = (h) => {
@@ -420,7 +418,6 @@ function useHideOnScrollDown(enabled) {
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("scroll", onScroll);
       block.style.transform = "";
-      block.style.transitionDuration = "";
     };
   }, [enabled]);
 
