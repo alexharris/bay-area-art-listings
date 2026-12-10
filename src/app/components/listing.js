@@ -103,6 +103,8 @@ export default function Listings({
   const shouldShowOpenToday = (item) => item.isOnViewToday === true;
 
   const renderVenueCard = (item, index) => {
+    // Venue reference can point at a deleted or unpublished location
+    if (!item.locationName) return null;
     if (item.locationName.toLowerCase() === 'various') {
       return (
         <div className="bg-gray-50 rounded p-3">
