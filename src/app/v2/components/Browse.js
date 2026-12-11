@@ -75,7 +75,7 @@ export default function Browse({ initialTab, data }) {
   }
 
   const isDesktop = useIsDesktop();
-  const { listRef, stickyRef, navRef } = useHideOnScrollDown(isDesktop === false);
+  const { listRef, stickyRef, navRef } = useHideOnScrollDown(isDesktop === false && !mobileMap);
 
   const counties = useMemo(
     () => [...new Set(items.map(kind.county).filter(Boolean))].sort(),
