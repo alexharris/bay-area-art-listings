@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { arial, todaysHours, displayUrl, href } from "../lib/format";
+import { arial, todaysHours, weeklyHours, displayUrl, href } from "../lib/format";
 
-// Venue name (optional), address, website and today's hours
-export default function VenueDetails({ name, nameHref, address, url, hours, gap = "" }) {
+// Venue name (optional), address, website and today's hours (with `weekly`, the whole
+// week's, today in bold)
+export default function VenueDetails({ name, nameHref, address, url, hours, weekly = false, gap = "" }) {
   const today = todaysHours(hours);
+  const week = weekly && weeklyHours(hours);
   return (
     <div className={`flex flex-col items-start ${gap} text-[16px]`}>
       {name && (
@@ -33,7 +35,26 @@ export default function VenueDetails({ name, nameHref, address, url, hours, gap 
           <span className="min-w-0 [overflow-wrap:anywhere]">{displayUrl(url)}</span>
         </a>
       )}
-      {today && <p className={`${arial} leading-[1.4]`}>{today}</p>}
+      {week ? (
+        <div className={`${arial} flex items-start gap-[6px] leading-[1.4]`}>
+          <img src="/v2/icons/clock.svg" alt="" width={14} height={14} className="mt-[4px] shrink-0" />
+          <table>
+            <tbody>
+              {week.map(([day, time, isToday]) => (
+                <tr key={day} className={isToday ? "font-bold" : ""}>
+                  <th scope="row" className="pr-[12px] text-left align-top [font-weight:inherit]">{day}</th>
+                  <td>{time}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : today && (
+        <p className={`${arial} flex items-start gap-[6px] leading-[1.4]`}>
+          <img src="/v2/icons/clock.svg" alt="" width={14} height={14} className="mt-[4px] shrink-0" />
+          <span className="min-w-0">{today}</span>
+        </p>
+      )}
     </div>
   );
 }

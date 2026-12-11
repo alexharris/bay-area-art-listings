@@ -5,8 +5,9 @@ import { arial } from "../lib/format";
 // Scrolling content column (starting with the back button). The map centred on the
 // venue is the layout's (see MapFrame) on desktop, and sits below the content on phones.
 // `points` is every venue; the one in `venuePoint` is highlighted and centred.
-// `actions` (optional) sit at the right end of the back button's row.
-export default function DetailShell({ backHref, venuePoint, points, actions, children }) {
+// `actions` (optional) sit at the right end of the back button's row. `mapLabel` names the
+// map legend's yellow dots.
+export default function DetailShell({ backHref, venuePoint, points, actions, mapLabel, children }) {
   return (
     <div className="flex flex-col gap-[24px] lg:h-full">
       <div className="flex min-w-0 flex-col gap-[15px] pb-6 lg:h-full lg:overflow-y-auto">
@@ -21,6 +22,7 @@ export default function DetailShell({ backHref, venuePoint, points, actions, chi
         points={venuePoint ? withVenue(points, venuePoint) : (points ?? [])}
         focus={venuePoint ?? null}
         highlight={venuePoint?.name ?? null}
+        defaultLabel={mapLabel}
         mobile={!!venuePoint}
         className="h-[300px] min-w-0"
       />

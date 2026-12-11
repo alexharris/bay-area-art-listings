@@ -31,7 +31,8 @@ const KINDS = {
   events: {
     county: (i) => i.locationCounty,
     searchText: (i) => [i.title, i.relatedShow, i.locationName],
-    point: (i) => i.locationGeolocation && { name: i.locationName, slug: i.locationSlug, open: isOpenToday(i.locationHours), ...i.locationGeolocation },
+    // Green only for an event happening today
+    point: (i) => i.locationGeolocation && { name: i.locationName, slug: i.locationSlug, open: i.date === todayLA(), ...i.locationGeolocation },
     empty: "No events match.",
     Item: EventItem,
     listGap: "gap-[10px]",
@@ -113,7 +114,7 @@ export default function Browse({ initialTab, data }) {
       if (!p?.name) continue;
       const v = byVenue.get(p.name) ?? { ...p, count: 0 };
       v.count += 1;
-      v.open ||= p.open; // a venue is green if any of its listed shows is on view today
+      v.open ||= p.open; // a venue is green if any of its listed shows is on view (or events on) today
       byVenue.set(p.name, v);
     }
     return [...byVenue.values()];
@@ -296,6 +297,7 @@ export default function Browse({ initialTab, data }) {
           points={points}
           county={county}
           target={mapTarget}
+          defaultLabel={{ exhibitions: "Exhibition", events: "Event", locations: "Location" }[tab]}
           mobile={mobileMap}
           className="mb-6 min-h-[400px] flex-1"
         >

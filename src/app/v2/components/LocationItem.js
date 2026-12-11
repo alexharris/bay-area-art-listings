@@ -1,25 +1,27 @@
 import { card } from "./Card";
 import VenueDetails from "./VenueDetails";
-import { ViewInMapButton } from "./ItemActions";
-import { arial } from "../lib/format";
-
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+import { CountBadge, ViewInMapButton } from "./ItemActions";
 
 export default function LocationItem({ item, onViewInMap }) {
+  const href = `/v2/location/${item.slug}`;
   return (
     <div className={`${card} flex flex-col items-start gap-[7px]`}>
       <VenueDetails
         name={item.name}
-        nameHref={`/v2/location/${item.slug}`}
+        nameHref={href}
         address={item.address}
         url={item.url}
         hours={item.hours}
         gap="gap-[3px]"
       />
-      <p className={`${arial} text-[12px] text-[#6b6b6b]`}>
-        {plural(item.exhibitionCount ?? 0, "exhibition")} · {plural(item.eventCount ?? 0, "event")}
-      </p>
-      {onViewInMap && <ViewInMapButton onClick={onViewInMap} />}
+      {/* How many exhibitions and events are listed here; none, no badge */}
+      {(item.exhibitionCount > 0 || item.eventCount > 0 || onViewInMap) && (
+        <div className="flex flex-wrap items-center gap-[10px]">
+          {item.exhibitionCount > 0 && <CountBadge count={item.exhibitionCount} noun="Exhibition" href={href} />}
+          {item.eventCount > 0 && <CountBadge count={item.eventCount} noun="Event" href={href} />}
+          {onViewInMap && <ViewInMapButton onClick={onViewInMap} />}
+        </div>
+      )}
     </div>
   );
 }

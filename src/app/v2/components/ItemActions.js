@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 // Favorites aren't wired up in v2 yet
 export function StarButton({ label = "Star exhibition" }) {
   return (
@@ -53,5 +55,20 @@ export function ViewInMapButton({ onClick }) {
     >
       View in Map
     </button>
+  );
+}
+
+// A count of what's listed for an item ("2 Events"), linking to the page that lists
+// them. Dashed outline and grey text, so it doesn't look like the filled grey buttons
+// beside it.
+export function CountBadge({ count, noun, href }) {
+  return (
+    <Link
+      href={href}
+      className="flex h-[20px] items-center rounded-[16px] border border-dashed border-[#b9b9b9] px-[8px] font-[Arial,Helvetica,sans-serif] text-[11px] text-[#6b6b6b] hover:text-black hover:underline"
+    >
+      {count} {noun}
+      {count === 1 ? "" : "s"}
+    </Link>
   );
 }

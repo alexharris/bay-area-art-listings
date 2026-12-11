@@ -68,8 +68,9 @@ function basemapStyle() {
   };
 }
 
-// One GeoJSON feature per venue. `rank` orders the dots: grey under the rest, the
-// "View in Map" target and the page's own venue on top.
+// One GeoJSON feature per venue. `rank` orders the dots: grey at the bottom, then yellow,
+// then green (so today's few aren't buried in a cluster), the "View in Map" target and
+// the page's own venue on top.
 function toGeoJSON(points, target, highlight) {
   return {
     type: "FeatureCollection",
@@ -88,17 +89,23 @@ function toGeoJSON(points, target, highlight) {
           stroke: isTarget && !isHighlight ? "#000" : "#555",
           strokeWidth: isTarget && !isHighlight ? 2 : 1,
           radius: isHighlight || isTarget ? 28 : 20,
-          rank: isHighlight ? 3 : isTarget ? 2 : p.inactive ? 0 : 1,
+          rank: isHighlight ? 4 : isTarget ? 3 : p.inactive ? 0 : p.open ? 2 : 1,
         },
       };
     }),
   };
 }
 
-function Legend({ points, highlight }) {
+function Legend({ points, highlight, defaultLabel }) {
+  // Event dots are green for an event happening today, not for the venue's hours
+  const [closedLabel, openLabel] =
+    defaultLabel === "Event"
+      ? ["Event (upcoming)", "Event (today)"]
+      : [`${defaultLabel} (closed today)`, `${defaultLabel} (open today)`];
   const rows = [
+    [COLORS.open, openLabel],
+    ...(points.some((p) => !p.inactive && !p.open && p.name !== highlight) ? [[COLORS.closed, closedLabel]] : []),
     ...(highlight ? [[COLORS.highlight, "This venue"]] : []),
-    [COLORS.open, "Open today"],
     ...(points.some((p) => p.inactive) ? [[COLORS.inactive, "No exhibitions listed"]] : []),
   ];
   return (
@@ -115,7 +122,7 @@ function Legend({ points, highlight }) {
   );
 }
 
-export default function VenueMapGL({ points, county = "", focus = null, target = null, highlight = null }) {
+export default function VenueMapGL({ points, county = "", focus = null, target = null, highlight = null, defaultLabel = "Location" }) {
   const router = useRouter();
   const container = useRef(null);
   const mapRef = useRef(null);
@@ -258,7 +265,7 @@ export default function VenueMapGL({ points, county = "", focus = null, target =
     >
       {/* h-full, not absolute inset-0: MapLibre's CSS makes its container position:relative */}
       <div ref={container} className="h-full w-full" />
-      <Legend points={points} highlight={highlight} />
+      <Legend points={points} highlight={highlight} defaultLabel={defaultLabel} />
     </div>
   );
 }

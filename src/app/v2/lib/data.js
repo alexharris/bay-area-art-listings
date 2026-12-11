@@ -89,6 +89,14 @@ export const getV2Events = unstable_cache(
   CACHE
 );
 
+// Each exhibition with how many listed events belong to it (matched by title, like the
+// exhibition page's Events section), for the count badge on its card
+function withEventCounts(listings, events) {
+  const counts = new Map();
+  for (const e of events) if (e.relatedShow) counts.set(e.relatedShow, (counts.get(e.relatedShow) ?? 0) + 1);
+  return listings.map((l) => ({ ...l, eventCount: counts.get(l.Event) ?? 0 }));
+}
+
 // Whether a venue has any listed exhibition (getListings only returns ones that haven't
 // ended), and whether one is on view today (Pacific Time)
 function showFlags(listings, venueName) {
@@ -158,7 +166,7 @@ export const getV2Locations = unstable_cache(
 export async function getV2BrowseData() {
   const [listings, events] = await Promise.all([getV2Listings(), getV2Events()]);
   const locations = await getV2LocationsWithShows({ listings, events });
-  return { exhibitions: listings, events, locations };
+  return { exhibitions: withEventCounts(listings, events), events, locations };
 }
 
 // The detail-page fields the list pages don't need (descriptions can be long, so they
@@ -203,7 +211,7 @@ export const getV2Show = cache(async (slug) => {
   };
 });
 
-// One venue by slug, with its current exhibitions and upcoming events
+// One venue by slug, with its current exhibitions (and how many events each has)
 export const getV2Location = cache(async (slug) => {
   const [locations, listings, events] = await Promise.all([
     getV2Locations(),
@@ -215,7 +223,6 @@ export const getV2Location = cache(async (slug) => {
   return {
     ...location,
     ...showFlags(listings, location.name),
-    exhibitions: listings.filter((l) => l.locationName === location.name),
-    events: events.filter((e) => e.locationName === location.name),
+    exhibitions: withEventCounts(listings.filter((l) => l.locationName === location.name), events),
   };
 });

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { imageCard, cardImage, cardText } from "./Card";
-import { ExternalLink, ShareButton, StarButton, ViewInMapButton } from "./ItemActions";
+import { CountBadge, ExternalLink, ShareButton, StarButton, ViewInMapButton } from "./ItemActions";
 import AddToCalendar from "./AddToCalendar";
 import { exhibitionOptions } from "../lib/calendar";
 import { arial, dateRange } from "../lib/format";
@@ -33,7 +33,7 @@ export default function ExhibitionItem({ item, onViewInMap }) {
         <AddToCalendar options={exhibitionOptions(item)}>{dateRange(item.StartDate, item.EndDate)}</AddToCalendar>
         {item.locationName && (
           <Link href={`/v2/location/${item.locationSlug}`} className="flex items-start gap-[6px] hover:underline">
-            <img src="/v2/icons/map-pin.svg" alt="" width={14} height={14} className="mt-[3px] shrink-0" />
+            <img src="/v2/icons/map.svg" alt="" width={14} height={14} className="mt-[3px] shrink-0" />
             <span>{item.locationName}</span>
           </Link>
         )}
@@ -41,6 +41,7 @@ export default function ExhibitionItem({ item, onViewInMap }) {
         <div className="mt-auto flex items-center gap-[10px]">
           <StarButton />
           <ShareButton title={item.Event} path={`/show/${item.slug}`} />
+          {item.eventCount > 0 && <CountBadge count={item.eventCount} noun="Event" href={href} />}
           {onViewInMap && <ViewInMapButton onClick={onViewInMap} />}
         </div>
       </div>

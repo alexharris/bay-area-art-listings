@@ -11,6 +11,24 @@ import { arial, dateRange, isOpenToday, todayLA } from "../../lib/format";
 
 export const revalidate = 60;
 
+// The title's last word and the off-site arrow are kept together, so the arrow
+// always follows the end of the title, wrapping with it rather than alone.
+function TitleWithLink({ title, url }) {
+  if (!url) return title;
+  const split = title.lastIndexOf(" ");
+  return (
+    <>
+      {title.slice(0, split + 1)}
+      <span className="whitespace-nowrap">
+        {title.slice(split + 1)}
+        <span className="ml-[10px] inline-flex align-middle">
+          <ExternalLink url={url} />
+        </span>
+      </span>
+    </>
+  );
+}
+
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const show = await getV2Show(slug);
@@ -32,6 +50,7 @@ export default async function V2ShowPage({ params }) {
 
   return (
     <DetailShell
+      mapLabel="Exhibition"
       backHref="/v2"
       venuePoint={point}
       points={points}
@@ -42,34 +61,36 @@ export default async function V2ShowPage({ params }) {
         </div>
       }
     >
-      {show.eventImageUrl ? (
-        <img src={show.eventImageUrl} alt="" className="h-auto w-full" />
-      ) : (
-        <div className="aspect-video w-full bg-[#f2f2f2]" />
-      )}
+      {/* Tablet: image and info side by side. Phones and desktop (narrow column beside
+          the map): image above the info. */}
+      <div className="md:grid md:grid-cols-2 md:items-start md:gap-[24px] lg:block">
+        {show.eventImageUrl ? (
+          <img src={show.eventImageUrl} alt="" className="h-auto w-full" />
+        ) : (
+          <div className="aspect-video w-full bg-[#f2f2f2]" />
+        )}
 
-      <div className="mt-[12px]">
-        <div className={`${arial} flex max-w-[470px] flex-col gap-[7px] text-[16px]`}>
-          <div className="flex items-start justify-between gap-[12px]">
-            <h1 className="text-[32px] font-bold leading-[1.2]">{show.Event}</h1>
-            <div className="mt-[12px]">
-              <ExternalLink url={show.url} />
-            </div>
+        <div className="mt-[12px] md:mt-0 lg:mt-[12px]">
+          <div className={`${arial} flex max-w-[470px] flex-col gap-[7px] text-[16px]`}>
+            <h1 className="mb-[6px] text-[24px] font-bold leading-[1.2]">
+              <TitleWithLink title={show.Event} url={show.url} />
+            </h1>
+            <AddToCalendar options={exhibitionOptions(show)} className="self-start leading-[1.2]">
+              {dateRange(show.StartDate, show.EndDate)}
+            </AddToCalendar>
+            {show.locationName && (
+              <Link href={`/v2/location/${show.locationSlug}`} className="flex items-start gap-[6px] self-start leading-[1.2] hover:underline">
+                <img src="/v2/icons/map.svg" alt="" width={14} height={14} className="mt-[2px] shrink-0" />
+                <span>{show.locationName}</span>
+              </Link>
+            )}
+            {show.description && <p className="mt-[10px] whitespace-pre-line leading-[1.4]">{show.description}</p>}
           </div>
-          <AddToCalendar options={exhibitionOptions(show)} className="self-start leading-[1.2]">
-            {dateRange(show.StartDate, show.EndDate)}
-          </AddToCalendar>
-          {show.locationName && (
-            <Link href={`/v2/location/${show.locationSlug}`} className="leading-[1.2] hover:underline">
-              {show.locationName}
-            </Link>
-          )}
-          {show.description && <p className="whitespace-pre-line leading-[1.4]">{show.description}</p>}
         </div>
       </div>
 
       {show.venue && (
-        <div className="mt-[32px]">
+        <div className="mt-[32px] rounded-[8px] border border-[#e3e3e3] bg-white p-[12px]">
           <VenueDetails
             name={show.venue.name}
             nameHref={`/v2/location/${show.venue.slug}`}

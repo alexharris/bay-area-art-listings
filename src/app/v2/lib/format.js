@@ -1,4 +1,4 @@
-import { formatDate, getTodayName } from "@/utils/shared";
+import { DAYS_OF_WEEK_DISPLAY, formatDate, getTodayName } from "@/utils/shared";
 import { hasTag } from "@/utils/filters";
 
 export const arial = "font-[Arial,Helvetica,sans-serif]";
@@ -18,6 +18,19 @@ export function todaysHours(hours) {
   const raw = hours[day];
   if (!raw) return null;
   return `${day}: ${raw.replace(`${day}:`, "").trim()}`;
+}
+
+// The whole week, Monday first, as [day, hours, isToday]. Days with no hours given are
+// left out; null when there are none at all.
+export function weeklyHours(hours) {
+  if (!hours) return null;
+  const today = getTodayName();
+  const rows = DAYS_OF_WEEK_DISPLAY.filter((day) => hours[day]).map((day) => [
+    day,
+    hours[day].replace(`${day}:`, "").trim(),
+    day === today,
+  ]);
+  return rows.length ? rows : null;
 }
 
 // Whether a venue's hours say it's open today (Pacific Time). Unknown hours count as not open.

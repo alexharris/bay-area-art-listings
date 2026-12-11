@@ -15,12 +15,18 @@ const SF = [37.7749, -122.4194];
 const COLORS = { open: "#57AF41", closed: "#EDCF25", inactive: "#D4D4D4", highlight: "#E020F0" };
 const dot = (p) => (p.inactive ? COLORS.inactive : p.open ? COLORS.open : COLORS.closed);
 
-// Bottom-left key. Green always; grey only where grey dots can appear (the Locations
-// map and venue pages).
-function Legend({ points, highlight }) {
+// Bottom-left key. Green always; yellow and grey only where such dots are on the map
+// (grey: the Locations map and venue pages).
+function Legend({ points, highlight, defaultLabel }) {
+  // Event dots are green for an event happening today, not for the venue's hours
+  const [closedLabel, openLabel] =
+    defaultLabel === "Event"
+      ? ["Event (upcoming)", "Event (today)"]
+      : [`${defaultLabel} (closed today)`, `${defaultLabel} (open today)`];
   const rows = [
+    [COLORS.open, openLabel],
+    ...(points.some((p) => !p.inactive && !p.open && p.name !== highlight) ? [[COLORS.closed, closedLabel]] : []),
     ...(highlight ? [[COLORS.highlight, "This venue"]] : []),
-    [COLORS.open, "Open today"],
     ...(points.some((p) => p.inactive) ? [[COLORS.inactive, "No exhibitions listed"]] : []),
   ];
   return (
@@ -105,7 +111,7 @@ function StackInactiveBelow({ points, markers, highlight }) {
 
 // points: [{ name, slug, lat, lng, count?, open?, inactive? }]
 // highlight: name of a venue to draw in purple (detail pages)
-export default function VenueMapClient({ points, county = "", focus = null, target = null, highlight = null }) {
+export default function VenueMapClient({ points, county = "", focus = null, target = null, highlight = null, defaultLabel = "Location" }) {
   const router = useRouter();
   const markers = useRef({});
   return (
@@ -156,7 +162,7 @@ export default function VenueMapClient({ points, county = "", focus = null, targ
         </CircleMarker>
       ))}
       <StackInactiveBelow points={points} markers={markers} highlight={highlight} />
-      <Legend points={points} highlight={highlight} />
+      <Legend points={points} highlight={highlight} defaultLabel={defaultLabel} />
     </MapContainer>
     </>
   );

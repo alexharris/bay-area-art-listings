@@ -1,17 +1,17 @@
 import Link from "next/link";
-import { card, imageCard, cardImage, cardText } from "./Card";
+import { card, imageCardFromTablet, cardImageFromTablet, cardTextFromTablet } from "./Card";
 import { ExternalLink, ViewInMapButton } from "./ItemActions";
 import AddToCalendar from "./AddToCalendar";
 import { eventOptions } from "../lib/calendar";
 import { arial, eventDate } from "../lib/format";
 
 // Events that belong to an exhibition show its image, laid out like ExhibitionItem:
-// a 150px thumbnail beside the text on desktop, full bleed above it on phones.
+// a 150px thumbnail beside the text from tablet width up, full bleed above it on phones.
 // Not on the exhibition's own page (showRelated false), where it would repeat.
 export default function EventItem({ item, showRelated = true, onViewInMap }) {
   const image = showRelated && item.imageUrl && item.relatedShowSlug;
   const text = (
-    <div className={`${arial} ${image ? cardText : ""} flex min-w-0 flex-col items-start gap-[7px] text-[16px] leading-[1.2] lg:flex-1`}>
+    <div className={`${arial} ${image ? cardTextFromTablet : ""} flex min-w-0 flex-col items-start gap-[7px] text-[16px] leading-[1.2] md:flex-1`}>
       <div className="flex w-full items-start justify-between gap-[12px]">
         <p className="font-bold">
           {item.url ? (
@@ -37,11 +37,11 @@ export default function EventItem({ item, showRelated = true, onViewInMap }) {
       <AddToCalendar options={eventOptions(item)}>{eventDate(item)}</AddToCalendar>
       {item.locationName && (
         <Link href={`/v2/location/${item.locationSlug}`} className="flex items-start gap-[6px] hover:underline">
-          <img src="/v2/icons/map-pin.svg" alt="" width={14} height={14} className="mt-[3px] shrink-0" />
+          <img src="/v2/icons/map.svg" alt="" width={14} height={14} className="mt-[3px] shrink-0" />
           <span>{item.locationName}</span>
         </Link>
       )}
-      {/* Pushed to the bottom, level with the thumbnail's bottom edge on desktop */}
+      {/* Pushed to the bottom, level with the thumbnail's bottom edge from tablet width up */}
       {onViewInMap && (
         <div className="mt-auto">
           <ViewInMapButton onClick={onViewInMap} />
@@ -51,12 +51,12 @@ export default function EventItem({ item, showRelated = true, onViewInMap }) {
   );
   if (!image) return <div className={card}>{text}</div>;
   return (
-    <div className={imageCard}>
+    <div className={imageCardFromTablet}>
       <Link
         href={`/v2/show/${item.relatedShowSlug}`}
         tabIndex={-1}
         aria-hidden="true"
-        className={cardImage}
+        className={cardImageFromTablet}
       >
         {/* Remote images from many hosts, so a plain img rather than next/image */}
         <img src={item.imageUrl} alt="" loading="lazy" className="size-full object-cover" />
