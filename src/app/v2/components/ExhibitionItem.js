@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { imageCard, cardImage, cardText } from "./Card";
-import { ShareButton, StarButton, ViewInMapButton } from "./ItemActions";
+import { ExternalLink, ShareButton, StarButton, ViewInMapButton } from "./ItemActions";
+import AddToCalendar from "./AddToCalendar";
+import { exhibitionOptions } from "../lib/calendar";
 import { arial, dateRange } from "../lib/format";
 
 // Desktop: 150px thumbnail beside the text. Mobile: full-bleed image above it.
@@ -22,16 +24,21 @@ export default function ExhibitionItem({ item, onViewInMap }) {
         )}
       </Link>
       <div className={`${arial} ${cardText} flex min-w-0 flex-col items-start gap-[2px] text-[16px] leading-[1.2] lg:flex-1 lg:gap-[7px]`}>
-        <Link href={href} className="font-bold hover:underline">
-          {item.Event}
-        </Link>
-        <p>{dateRange(item.StartDate, item.EndDate)}</p>
+        <div className="flex w-full items-start justify-between gap-[12px]">
+          <Link href={href} className="font-bold hover:underline">
+            {item.Event}
+          </Link>
+          <ExternalLink url={item.url} />
+        </div>
+        <AddToCalendar options={exhibitionOptions(item)}>{dateRange(item.StartDate, item.EndDate)}</AddToCalendar>
         {item.locationName && (
-          <Link href={`/v2/location/${item.locationSlug}`} className="hover:underline">
-            {item.locationName}
+          <Link href={`/v2/location/${item.locationSlug}`} className="flex items-start gap-[6px] hover:underline">
+            <img src="/v2/icons/map-pin.svg" alt="" width={14} height={14} className="mt-[3px] shrink-0" />
+            <span>{item.locationName}</span>
           </Link>
         )}
-        <div className="flex items-center gap-[10px]">
+        {/* Pushed to the bottom, level with the thumbnail's bottom edge on desktop */}
+        <div className="mt-auto flex items-center gap-[10px]">
           <StarButton />
           <ShareButton title={item.Event} path={`/show/${item.slug}`} />
           {onViewInMap && <ViewInMapButton onClick={onViewInMap} />}

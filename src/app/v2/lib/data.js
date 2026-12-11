@@ -18,6 +18,7 @@ function toListing(item) {
     Event: item.Event,
     StartDate: item.StartDate,
     EndDate: item.EndDate,
+    url: item.EventUrl ?? null, // the show's own page on the venue's site
     eventImageUrl: item.eventImageUrl ?? null,
     tags: item.tags ?? [],
     isOnViewToday: item.isOnViewToday === true,
@@ -65,7 +66,7 @@ function toLocation(l) {
 // Bump DATA_VERSION whenever a cached function's output changes shape: the cache key
 // doesn't change with the code, so old entries would otherwise keep being served.
 const CACHE = { revalidate: 60 };
-const DATA_VERSION = "2";
+const DATA_VERSION = "4";
 
 export const getV2Listings = unstable_cache(
   async () => ((await getListings()) ?? []).map(toListing),
@@ -73,15 +74,16 @@ export const getV2Listings = unstable_cache(
   CACHE
 );
 
-// Events borrow their exhibition's image, matched by title like the "Part of" link
+// Events borrow their exhibition's image and off-site link, matched by title like the
+// "Part of" link
 export const getV2Events = unstable_cache(
   async () => {
     const [events, listings] = await Promise.all([getEvents(), getV2Listings()]);
-    const images = new Map(listings.filter((l) => l.eventImageUrl).map((l) => [l.Event, l.eventImageUrl]));
-    return (events ?? []).map((e) => ({
-      ...toEvent(e),
-      imageUrl: (e.relatedShow && images.get(e.relatedShow)) ?? null,
-    }));
+    const shows = new Map(listings.map((l) => [l.Event, l]));
+    return (events ?? []).map((e) => {
+      const show = e.relatedShow ? shows.get(e.relatedShow) : null;
+      return { ...toEvent(e), imageUrl: show?.eventImageUrl ?? null, showUrl: show?.url ?? null };
+    });
   },
   ["v2-events", DATA_VERSION],
   CACHE

@@ -26,6 +26,23 @@ export function ShareButton({ title, path }) {
   );
 }
 
+// Up-right arrow to the listing's own page on another site, opened in a new tab
+export function ExternalLink({ url, label = "Open the venue's page for this show" }) {
+  if (!url) return null;
+  return (
+    <a
+      href={/^https?:\/\//.test(url) ? url : `https://${url}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      title={label}
+      className="-m-[6px] flex size-[26px] shrink-0 items-center justify-center rounded-full hover:bg-[#f5f5f5]"
+    >
+      <img src="/v2/icons/arrow-up-right.svg" alt="" width={12} height={12} />
+    </a>
+  );
+}
+
 // Flies the map to this item's venue (on phones, switches to the map first)
 export function ViewInMapButton({ onClick }) {
   return (

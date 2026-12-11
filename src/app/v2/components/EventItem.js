@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { card, imageCard, cardImage, cardText } from "./Card";
-import { ViewInMapButton } from "./ItemActions";
+import { ExternalLink, ViewInMapButton } from "./ItemActions";
+import AddToCalendar from "./AddToCalendar";
+import { eventOptions } from "../lib/calendar";
 import { arial, eventDate } from "../lib/format";
 
 // Events that belong to an exhibition show its image, laid out like ExhibitionItem:
@@ -10,27 +12,41 @@ export default function EventItem({ item, showRelated = true, onViewInMap }) {
   const image = showRelated && item.imageUrl && item.relatedShowSlug;
   const text = (
     <div className={`${arial} ${image ? cardText : ""} flex min-w-0 flex-col items-start gap-[7px] text-[16px] leading-[1.2] lg:flex-1`}>
-      <p className="font-bold">
-        {item.url ? (
-          <a href={item.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
-            {item.title}
-          </a>
-        ) : (
-          item.title
-        )}
-      </p>
+      <div className="flex w-full items-start justify-between gap-[12px]">
+        <p className="font-bold">
+          {item.url ? (
+            <a href={item.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
+              {item.title}
+            </a>
+          ) : (
+            item.title
+          )}
+        </p>
+        {/* The event's own page, or failing that its exhibition's (except on the exhibition's
+            own page, which already has that arrow) */}
+        <ExternalLink
+          url={item.url ?? (showRelated ? item.showUrl : null)}
+          label={item.url ? "Open the event's page" : "Open the venue's page for this show"}
+        />
+      </div>
       {showRelated && item.relatedShow && (
         <Link href={`/v2/show/${item.relatedShowSlug}`} className="hover:underline">
           Part of: {item.relatedShow}
         </Link>
       )}
-      <p>{eventDate(item)}</p>
+      <AddToCalendar options={eventOptions(item)}>{eventDate(item)}</AddToCalendar>
       {item.locationName && (
-        <Link href={`/v2/location/${item.locationSlug}`} className="hover:underline">
-          {item.locationName}
+        <Link href={`/v2/location/${item.locationSlug}`} className="flex items-start gap-[6px] hover:underline">
+          <img src="/v2/icons/map-pin.svg" alt="" width={14} height={14} className="mt-[3px] shrink-0" />
+          <span>{item.locationName}</span>
         </Link>
       )}
-      {onViewInMap && <ViewInMapButton onClick={onViewInMap} />}
+      {/* Pushed to the bottom, level with the thumbnail's bottom edge on desktop */}
+      {onViewInMap && (
+        <div className="mt-auto">
+          <ViewInMapButton onClick={onViewInMap} />
+        </div>
+      )}
     </div>
   );
   if (!image) return <div className={card}>{text}</div>;

@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import DetailShell, { SectionHeading } from "../../components/DetailShell";
 import VenueDetails from "../../components/VenueDetails";
 import EventItem from "../../components/EventItem";
-import { ShareButton, StarButton } from "../../components/ItemActions";
+import AddToCalendar from "../../components/AddToCalendar";
+import { exhibitionOptions } from "../../lib/calendar";
+import { ExternalLink, ShareButton, StarButton } from "../../components/ItemActions";
 import { getV2Show, getV2VenuePoints } from "../../lib/data";
 import { arial, dateRange, isOpenToday, todayLA } from "../../lib/format";
 
@@ -48,8 +50,15 @@ export default async function V2ShowPage({ params }) {
 
       <div className="mt-[12px]">
         <div className={`${arial} flex max-w-[470px] flex-col gap-[7px] text-[16px]`}>
-          <h1 className="text-[32px] font-bold leading-[1.2]">{show.Event}</h1>
-          <p className="leading-[1.2]">{dateRange(show.StartDate, show.EndDate)}</p>
+          <div className="flex items-start justify-between gap-[12px]">
+            <h1 className="text-[32px] font-bold leading-[1.2]">{show.Event}</h1>
+            <div className="mt-[12px]">
+              <ExternalLink url={show.url} />
+            </div>
+          </div>
+          <AddToCalendar options={exhibitionOptions(show)} className="self-start leading-[1.2]">
+            {dateRange(show.StartDate, show.EndDate)}
+          </AddToCalendar>
           {show.locationName && (
             <Link href={`/v2/location/${show.locationSlug}`} className="leading-[1.2] hover:underline">
               {show.locationName}

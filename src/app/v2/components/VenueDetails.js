@@ -15,10 +15,22 @@ export default function VenueDetails({ name, nameHref, address, url, hours, gap 
           )}
         </p>
       )}
-      {address && <p className={`${arial} leading-[1.4]`}>{address}</p>}
+      {address && (
+        // Directions in Google Maps, searched by name and address like the main site's link
+        <a
+          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([name, address].filter(Boolean).join(" "))}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${arial} flex items-start gap-[6px] leading-[1.4] hover:underline`}
+        >
+          <img src="/v2/icons/map-pin.svg" alt="" width={14} height={14} className="mt-[4px] shrink-0" />
+          <span className="min-w-0">{address}</span>
+        </a>
+      )}
       {url && (
-        <a href={href(url)} target="_blank" rel="noopener noreferrer" className={`${arial} leading-[1.4] hover:underline`}>
-          {displayUrl(url)}
+        <a href={href(url)} target="_blank" rel="noopener noreferrer" className={`${arial} flex items-start gap-[6px] leading-[1.4] hover:underline`}>
+          <img src="/v2/icons/globe.svg" alt="" width={14} height={14} className="mt-[4px] shrink-0" />
+          <span className="min-w-0 [overflow-wrap:anywhere]">{displayUrl(url)}</span>
         </a>
       )}
       {today && <p className={`${arial} leading-[1.4]`}>{today}</p>}

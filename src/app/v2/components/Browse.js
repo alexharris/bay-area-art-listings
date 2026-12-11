@@ -262,7 +262,7 @@ export default function Browse({ initialTab, data }) {
                 type="button"
                 aria-expanded={mobileSearchOpen}
                 onClick={() => setMobileSearchOpen((o) => !o)}
-                className="flex items-center gap-[2px]"
+                className={`-mx-[8px] flex h-[25px] items-center gap-[2px] rounded-[26px] px-[8px] [@media(hover:hover)]:hover:bg-[#f5f5f5] ${mobileSearchOpen ? "bg-[#f5f5f5]" : ""}`}
               >
                 SEARCH
                 <img src="/v2/icons/search-round.svg" alt="" width={14} height={14} />
@@ -341,7 +341,10 @@ export default function Browse({ initialTab, data }) {
               {visible.map((item) => {
                 const point = kind.point(item);
                 return (
-                  <li key={item._id} className="[content-visibility:auto] [contain-intrinsic-size:auto_120px]">
+                  // Desktop skips rendering off-screen cards. Not on phones: there cards are much
+                  // taller than the placeholder size, and a fast fling outruns the lazy render,
+                  // so cards flashed blank and the list jumped as they grew into place.
+                  <li key={item._id} className="lg:[content-visibility:auto] lg:[contain-intrinsic-size:auto_176px]">
                     <Item item={item} onViewInMap={point?.lat != null ? () => viewInMap(point) : undefined} />
                   </li>
                 );
@@ -530,7 +533,7 @@ function FiltersButton({ open, onClick }) {
       type="button"
       aria-expanded={open}
       onClick={onClick}
-      className={`${arial} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[5px] rounded-[26px] px-[8px] text-[12px] ${open ? "bg-[#f5f5f5]" : ""}`}
+      className={`${arial} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[5px] rounded-[26px] px-[8px] text-[12px] [@media(hover:hover)]:hover:bg-[#f5f5f5] ${open ? "bg-[#f5f5f5]" : ""}`}
     >
       FILTERS
       <img src="/v2/icons/filters.svg" alt="" width={15} height={12} />
@@ -546,7 +549,7 @@ function CalendarButton({ open, onClick, disabled, label }) {
       aria-expanded={open}
       onClick={onClick}
       disabled={disabled}
-      className={`${arial} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[9px] rounded-[26px] px-[8px] text-[12px] disabled:cursor-not-allowed disabled:opacity-40 ${open ? "bg-[#f5f5f5]" : ""}`}
+      className={`${arial} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[9px] rounded-[26px] px-[8px] text-[12px] disabled:cursor-not-allowed disabled:opacity-40 [@media(hover:hover)]:enabled:hover:bg-[#f5f5f5] ${open ? "bg-[#f5f5f5]" : ""}`}
     >
       {/* The phone row has no room for the range name, so it just underlines CALENDAR */}
       {label ? (
