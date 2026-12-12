@@ -2,7 +2,7 @@
 // and event times are free text ("6-9pm"), so they go in the title rather than being parsed.
 // Pure functions, shared by the date popover (browser) and the .ics route (server).
 
-// Same as the root layout's metadataBase. Links point at /show/ like the share button does.
+// Same as the root layout's metadataBase. Links point at the public /show/ pages.
 const SITE = "https://artboard.info";
 
 // "2026-12-11" -> "20261211"

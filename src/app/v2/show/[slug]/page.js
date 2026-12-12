@@ -32,7 +32,32 @@ function TitleWithLink({ title, url }) {
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const show = await getV2Show(slug);
-  return { title: show ? `v2 ${show.Event}` : "v2" };
+  if (!show) return { title: "v2" };
+
+  // Link previews for the share button (iMessage, Slack, social): dates and venue, plus the image
+  const description = [
+    dateRange(show.StartDate, show.EndDate),
+    show.locationName && `at ${show.locationName}`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const image = show.eventImageUrl;
+  return {
+    title: `v2 ${show.Event}`,
+    description,
+    openGraph: {
+      title: show.Event,
+      description,
+      url: `/v2/show/${slug}`,
+      ...(image && { images: [{ url: image }] }),
+    },
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title: show.Event,
+      description,
+      ...(image && { images: [image] }),
+    },
+  };
 }
 
 export default async function V2ShowPage({ params }) {
@@ -55,9 +80,9 @@ export default async function V2ShowPage({ params }) {
       venuePoint={point}
       points={points}
       actions={
-        <div className="flex shrink-0 items-center gap-[10px]">
+        <div className="-mr-[7px] flex shrink-0 items-center gap-[2px]">
           <StarButton />
-          <ShareButton title={show.Event} path={`/show/${show.slug}`} />
+          <ShareButton title={show.Event} path={`/v2/show/${show.slug}`} />
         </div>
       }
     >

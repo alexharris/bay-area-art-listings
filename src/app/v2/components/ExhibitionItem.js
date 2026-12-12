@@ -23,7 +23,7 @@ export default function ExhibitionItem({ item, onViewInMap }) {
           <img src={item.eventImageUrl} alt="" loading="lazy" className="size-full object-cover" />
         )}
       </Link>
-      <div className={`${arial} ${cardText} flex min-w-0 flex-col items-start gap-[2px] text-[16px] leading-[1.2] lg:flex-1 lg:gap-[7px]`}>
+      <div className={`${arial} ${cardText} flex min-w-0 flex-col items-start gap-[7px] text-[16px] leading-[1.2] lg:flex-1`}>
         <div className="flex w-full items-start justify-between gap-[12px]">
           <Link href={href} className="font-bold hover:underline">
             {item.Event}
@@ -39,8 +39,11 @@ export default function ExhibitionItem({ item, onViewInMap }) {
         )}
         {/* Pushed to the bottom, level with the thumbnail's bottom edge on desktop */}
         <div className="mt-auto flex items-center gap-[10px]">
-          <StarButton />
-          <ShareButton title={item.Event} path={`/show/${item.slug}`} />
+          {/* Pulled in by the icon buttons' padding, so the icons line up with the text */}
+          <div className="-ml-[5px] -mr-[7px] flex items-center gap-[2px]">
+            <StarButton />
+            <ShareButton title={item.Event} path={`/v2/show/${item.slug}`} />
+          </div>
           {item.eventCount > 0 && <CountBadge count={item.eventCount} noun="Event" href={href} />}
           {onViewInMap && <ViewInMapButton onClick={onViewInMap} />}
         </div>
