@@ -51,7 +51,7 @@ export default async function V2LocationPage({ params }) {
             <SectionHeading>Events</SectionHeading>
             {/* Just each event's title, exhibition and date: the image and venue would only
                 repeat the page's own */}
-            <ul className={`${arial} flex flex-col rounded-[8px] border border-[#e3e3e3] bg-white px-[12px] text-[16px]`}>
+            <ul className={`${arial} flex flex-col rounded-[10px] border border-[#e3e3e3] bg-white px-[12px] text-[16px]`}>
               {location.events.map((e) => (
                 <li key={e._id} className="flex flex-col items-start gap-[4px] border-t border-[#e3e3e3] py-[12px] leading-[1.2] first:border-t-0">
                   {e.url ? (

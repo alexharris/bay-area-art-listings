@@ -18,7 +18,7 @@ export default function FiltersPanel({ tab, base, counties, county, setCounty, a
             aria-pressed={furtherOn}
             onClick={() => toggle(FURTHER.key)}
             disabled={furtherCount === 0 && !furtherOn}
-            className={`${arial} h-[27px] rounded-[16px] bg-[#edcf25] px-[15px] text-[16px] disabled:cursor-not-allowed disabled:opacity-40 ${furtherOn ? "underline" : ""}`}
+            className={`${arial} h-[27px] rounded-[10px] bg-[#edcf25] px-[15px] text-[16px] disabled:cursor-not-allowed disabled:opacity-40 ${furtherOn ? "underline" : ""}`}
           >
             {FURTHER.label} ({furtherCount})
           </button>

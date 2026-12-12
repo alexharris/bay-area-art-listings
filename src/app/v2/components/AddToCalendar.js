@@ -87,7 +87,7 @@ export default function AddToCalendar({ options, children, className = "" }) {
             role="dialog"
             aria-label="Add to calendar"
             style={{ top: 0, left: 0, visibility: "hidden" }}
-            className={`${arial} fixed z-[1100] flex flex-col gap-[10px] rounded-[8px] border border-[#e3e3e3] bg-white p-[12px] text-[12px] shadow-[0_4px_16px_rgba(0,0,0,0.12)]`}
+            className={`${arial} fixed z-[1100] flex flex-col gap-[10px] rounded-[10px] border border-[#e3e3e3] bg-white p-[12px] text-[12px] shadow-[0_4px_16px_rgba(0,0,0,0.12)]`}
           >
             <div className="flex items-center justify-between">
               <p className="uppercase">Add to calendar</p>
@@ -114,14 +114,14 @@ export default function AddToCalendar({ options, children, className = "" }) {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => setOpen(false)}
-                    className="flex h-[30px] items-center rounded-[16px] bg-[#f5f5f5] px-[12px] hover:bg-[#ebebeb]"
+                    className="flex h-[30px] items-center rounded-[10px] bg-[#f5f5f5] px-[12px] hover:bg-[#ebebeb]"
                   >
                     Google
                   </a>
                   <a
                     href={o.icsHref}
                     onClick={() => setOpen(false)}
-                    className="flex h-[30px] items-center rounded-[16px] bg-[#f5f5f5] px-[12px] hover:bg-[#ebebeb]"
+                    className="flex h-[30px] items-center rounded-[10px] bg-[#f5f5f5] px-[12px] hover:bg-[#ebebeb]"
                   >
                     Apple / Outlook
                   </a>

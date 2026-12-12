@@ -128,7 +128,7 @@ export function ViewInMapButton({ onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex h-[30px] items-center rounded-[16px] bg-[#f5f5f5] px-[14px] font-[Arial,Helvetica,sans-serif] text-[13px] hover:bg-[#ebebeb]"
+      className="flex h-[30px] items-center rounded-[10px] bg-[#f5f5f5] px-[14px] font-[Arial,Helvetica,sans-serif] text-[13px] hover:bg-[#ebebeb]"
     >
       View in Map
     </button>
@@ -142,7 +142,7 @@ export function CountBadge({ count, noun, href }) {
   return (
     <Link
       href={href}
-      className="flex h-[30px] items-center rounded-[16px] border border-dashed border-[#b9b9b9] px-[12px] font-[Arial,Helvetica,sans-serif] text-[13px] text-[#6b6b6b] hover:text-black hover:underline"
+      className="flex h-[30px] items-center rounded-[10px] border border-dashed border-[#b9b9b9] px-[12px] font-[Arial,Helvetica,sans-serif] text-[13px] text-[#6b6b6b] hover:text-black hover:underline"
     >
       {count} {noun}
       {count === 1 ? "" : "s"}

@@ -215,7 +215,7 @@ export default function Browse({ initialTab, data }) {
       <select
         value={county}
         onChange={(e) => setCounty(e.target.value)}
-        className={`${arial} h-[38px] w-[197px] cursor-pointer appearance-none rounded-[13px] bg-white px-[28px] text-center text-[12px] uppercase focus:outline-none`}
+        className={`${arial} h-[38px] w-[197px] cursor-pointer appearance-none rounded-[10px] bg-white px-[28px] text-center text-[12px] uppercase focus:outline-none`}
       >
         <option value="">SELECT A COUNTY</option>
         {counties.map((c) => (
@@ -302,7 +302,7 @@ export default function Browse({ initialTab, data }) {
                 type="button"
                 aria-expanded={mobileSearchOpen}
                 onClick={() => setMobileSearchOpen((o) => !o)}
-                className={`-mx-[8px] flex h-[25px] items-center gap-[2px] rounded-[26px] px-[8px] [@media(hover:hover)]:hover:bg-[#f5f5f5] ${mobileSearchOpen ? "bg-[#f5f5f5]" : ""}`}
+                className={`-mx-[8px] flex h-[25px] items-center gap-[2px] rounded-[10px] px-[8px] [@media(hover:hover)]:hover:bg-[#f5f5f5] ${mobileSearchOpen ? "bg-[#f5f5f5]" : ""}`}
               >
                 SEARCH
                 <img src="/v2/icons/search-round.svg" alt="" width={14} height={14} />
@@ -312,7 +312,7 @@ export default function Browse({ initialTab, data }) {
             <button
               type="button"
               onClick={() => setMobileMap((m) => !m)}
-              className={`${arial} h-[30px] w-[94px] rounded-[16px] bg-[#f5f5f5] text-[12px]`}
+              className={`${arial} h-[30px] w-[94px] rounded-[10px] bg-[#f5f5f5] text-[12px]`}
             >
               {mobileMap ? "List View" : "Map View"}
             </button>
@@ -537,7 +537,7 @@ function ActiveChips({ chips, onClear, count, tab }) {
               type="button"
               onClick={c.remove}
               aria-label={`Remove ${c.label}`}
-              className={`${arial} flex h-[30px] items-center gap-[6px] rounded-[16px] px-[12px] text-[12px] ${c.further ? "bg-[#edcf25]" : "bg-[#f5f5f5]"}`}
+              className={`${arial} flex h-[30px] items-center gap-[6px] rounded-[10px] px-[12px] text-[12px] ${c.further ? "bg-[#edcf25]" : "bg-[#f5f5f5]"}`}
             >
               {c.label}
               <svg width="8" height="8" viewBox="0 0 12 12" aria-hidden="true">
@@ -576,14 +576,14 @@ function PaneShell({ label, count, onClose, onReset, children }) {
           type="button"
           onClick={onReset ?? undefined}
           disabled={!onReset}
-          className={`${arial} h-[43px] flex-1 rounded-[13px] border border-black text-[12px] uppercase disabled:cursor-not-allowed disabled:opacity-40`}
+          className={`${arial} h-[43px] flex-1 rounded-[10px] border border-black text-[12px] uppercase disabled:cursor-not-allowed disabled:opacity-40`}
         >
           Clear Filters
         </button>
         <button
           type="button"
           onClick={onClose}
-          className={`${arial} h-[43px] flex-1 rounded-[13px] bg-black text-[12px] uppercase text-white hover:bg-[#333]`}
+          className={`${arial} h-[43px] flex-1 rounded-[10px] bg-black text-[12px] uppercase text-white hover:bg-[#333]`}
         >
           View Listings ({count})
         </button>
@@ -594,7 +594,7 @@ function PaneShell({ label, count, onClose, onReset, children }) {
 
 function SearchBox({ query, setQuery, autoFocus }) {
   return (
-    <label className="relative flex h-[30px] w-full items-center rounded-[13px] border border-black lg:min-w-0 lg:flex-1">
+    <label className="relative flex h-[30px] w-full items-center rounded-[10px] border border-black lg:min-w-0 lg:flex-1">
       <img src="/v2/icons/search.svg" alt="" width={13} height={14} className="absolute left-[9px]" />
       <span className="sr-only">Search</span>
       <input
@@ -603,7 +603,7 @@ function SearchBox({ query, setQuery, autoFocus }) {
         autoFocus={autoFocus}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="SEARCH"
-        className={`${arial} h-full w-full rounded-[13px] bg-transparent pl-[26px] pr-3 text-[12px] placeholder:text-black focus:outline-none`}
+        className={`${arial} h-full w-full rounded-[10px] bg-transparent pl-[26px] pr-3 text-[12px] placeholder:text-black focus:outline-none`}
       />
     </label>
   );
@@ -615,7 +615,7 @@ function FiltersButton({ open, onClick }) {
       type="button"
       aria-expanded={open}
       onClick={onClick}
-      className={`${arial} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[5px] rounded-[26px] px-[8px] text-[12px] [@media(hover:hover)]:hover:bg-[#f5f5f5] ${open ? "bg-[#f5f5f5]" : ""}`}
+      className={`${arial} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[5px] rounded-[10px] px-[8px] text-[12px] [@media(hover:hover)]:hover:bg-[#f5f5f5] ${open ? "bg-[#f5f5f5]" : ""}`}
     >
       FILTERS
       <img src="/v2/icons/filters.svg" alt="" width={15} height={12} />
@@ -631,7 +631,7 @@ function CalendarButton({ open, onClick, disabled, label }) {
       aria-expanded={open}
       onClick={onClick}
       disabled={disabled}
-      className={`${arial} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[9px] rounded-[26px] px-[8px] text-[12px] disabled:cursor-not-allowed disabled:opacity-40 [@media(hover:hover)]:enabled:hover:bg-[#f5f5f5] ${open ? "bg-[#f5f5f5]" : ""}`}
+      className={`${arial} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[9px] rounded-[10px] px-[8px] text-[12px] disabled:cursor-not-allowed disabled:opacity-40 [@media(hover:hover)]:enabled:hover:bg-[#f5f5f5] ${open ? "bg-[#f5f5f5]" : ""}`}
     >
       {/* The phone row has no room for the range name, so it just underlines CALENDAR */}
       {label ? (

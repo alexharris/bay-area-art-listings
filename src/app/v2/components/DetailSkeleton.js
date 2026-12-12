@@ -3,7 +3,7 @@
 export default function DetailSkeleton() {
   return (
     <div className="flex animate-pulse flex-col gap-[15px] pb-6" aria-busy="true" aria-label="Loading">
-      <div className="h-[30px] w-[72px] rounded-[16px] bg-[#f5f5f5]" />
+      <div className="h-[30px] w-[72px] rounded-[10px] bg-[#f5f5f5]" />
       <div className="aspect-video w-full bg-[#f2f2f2]" />
       <div className="flex max-w-[470px] flex-col gap-[10px] pt-[12px]">
         <div className="h-[34px] w-4/5 rounded bg-[#f2f2f2]" />

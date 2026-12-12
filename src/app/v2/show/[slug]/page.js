@@ -115,7 +115,7 @@ export default async function V2ShowPage({ params }) {
       </div>
 
       {show.venue && (
-        <div className="mt-[32px] rounded-[8px] border border-[#e3e3e3] bg-white p-[12px]">
+        <div className="mt-[32px] rounded-[10px] border border-[#e3e3e3] bg-white p-[12px]">
           <VenueDetails
             name={show.venue.name}
             nameHref={`/v2/location/${show.venue.slug}`}
