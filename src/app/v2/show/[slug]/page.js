@@ -90,9 +90,9 @@ export default async function V2ShowPage({ params }) {
           the map): image above the info. */}
       <div className="md:grid md:grid-cols-2 md:items-start md:gap-[24px] lg:block">
         {show.eventImageUrl ? (
-          <img src={show.eventImageUrl} alt="" className="h-auto w-full" />
+          <img src={show.eventImageUrl} alt="" className="h-auto w-full rounded-[10px]" />
         ) : (
-          <div className="aspect-video w-full bg-[#f2f2f2]" />
+          <div className="aspect-video w-full rounded-[10px] bg-[#f2f2f2]" />
         )}
 
         <div className="mt-[12px] md:mt-0 lg:mt-[12px]">

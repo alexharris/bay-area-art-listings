@@ -39,7 +39,7 @@ const components = {
         src={urlFor(value).width(800).fit("max").auto("format").url()}
         alt={value.alt || ""}
         loading="lazy"
-        className="w-full rounded-[4px]"
+        className="w-full rounded-[10px]"
       />
     ),
   },
