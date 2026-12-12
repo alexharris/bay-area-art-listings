@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import DashedRule from "./DashedRule";
 import ExhibitionItem from "./ExhibitionItem";
@@ -114,15 +114,20 @@ export default function Browse({ initialTab, data }) {
 
   const hasDates = tab !== "locations";
 
+  // The box shows each keystroke at once; the list catches up in the background (React
+  // drops in-between results while typing continues). Redrawing hundreds of cards on
+  // every keystroke made typing lag.
+  const searchQuery = useDeferredValue(query);
+
   // Search and county apply to every tab; the calendar's counts are based on this set
   const searched = useMemo(() => {
-    const term = query.trim().toLowerCase();
+    const term = searchQuery.trim().toLowerCase();
     return items.filter((i) => {
       if (county && kind.county(i) !== county) return false;
       if (!term) return true;
       return kind.searchText(i).some((v) => v && v.toLowerCase().includes(term));
     });
-  }, [items, kind, query, county]);
+  }, [items, kind, searchQuery, county]);
 
   // Plus the date range; the filters panel's counts are based on this set
   const base = useMemo(
@@ -173,13 +178,17 @@ export default function Browse({ initialTab, data }) {
     label: hasDates ? dateLabel : null,
   };
 
-  const viewInMap = (point) => {
-    setMapTarget({ ...point, at: Date.now() }); // `at` re-triggers the fly for the same venue
-    if (!isDesktop) {
-      setMobileMap(true);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  };
+  // Stable, so the memoized list below doesn't redraw for it
+  const viewInMap = useCallback(
+    (point) => {
+      setMapTarget({ ...point, at: Date.now() }); // `at` re-triggers the fly for the same venue
+      if (!isDesktop) {
+        setMobileMap(true);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    },
+    [isDesktop]
+  );
 
   const toggleFilter = (key) =>
     setActive((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
@@ -206,16 +215,15 @@ export default function Browse({ initialTab, data }) {
     setDate("anytime", null);
   };
 
-  const { Item } = kind;
-
-  // County picker, drawn over the map's top-left corner
+  // County picker, drawn over the map's top-left corner. 16px text below desktop, as with
+  // the search box: iPhones zoom the page into any field with smaller text when tapped.
   const countyPicker = (
     <label className="absolute left-[9px] top-[9px] z-[1000]">
       <span className="sr-only">County</span>
       <select
         value={county}
         onChange={(e) => setCounty(e.target.value)}
-        className={`${arial} h-[38px] w-[197px] cursor-pointer appearance-none rounded-[10px] bg-white px-[28px] text-center text-[12px] uppercase focus:outline-none`}
+        className={`${arial} h-[38px] w-[240px] cursor-pointer appearance-none rounded-[10px] bg-white px-[28px] text-center text-[16px] uppercase focus:outline-none lg:w-[197px] lg:text-[12px]`}
       >
         <option value="">SELECT A COUNTY</option>
         {counties.map((c) => (
@@ -317,7 +325,7 @@ export default function Browse({ initialTab, data }) {
               {mobileMap ? "List View" : "Map View"}
             </button>
           </div>
-          {mobileSearchOpen && <SearchBox query={query} setQuery={setQuery} autoFocus />}
+          {mobileSearchOpen && <SearchBox query={query} setQuery={setQuery} autoFocus onSubmitOnly />}
         </div>
         </div>
 
@@ -379,25 +387,39 @@ export default function Browse({ initialTab, data }) {
               />
             </PaneShell>
           ) : (
-            <ul className={`flex flex-col ${kind.listGap} pb-6`}>
-              {visible.map((item) => {
-                const point = kind.point(item);
-                return (
-                  // Desktop skips rendering off-screen cards. Not on phones: there cards are much
-                  // taller than the placeholder size, and a fast fling outruns the lazy render,
-                  // so cards flashed blank and the list jumped as they grew into place.
-                  <li key={item._id} className="lg:[content-visibility:auto] lg:[contain-intrinsic-size:auto_176px]">
-                    <Item item={item} onViewInMap={point?.lat != null ? () => viewInMap(point) : undefined} />
-                  </li>
-                );
-              })}
-              {visible.length === 0 && <li className={`${arial} text-[16px]`}>{kind.empty}</li>}
-            </ul>
+            <ItemList items={visible} kind={kind} viewInMap={viewInMap} />
           )}
         </div>
       </div>
   );
 }
+
+// The cards. Memoized so a render that doesn't change the list (each keystroke before the
+// deferred search catches up) skips redrawing them, and each row is memoized too, so when
+// the list narrows or grows only the cards added or removed are drawn.
+const ItemList = memo(function ItemList({ items, kind, viewInMap }) {
+  return (
+    <ul className={`flex flex-col ${kind.listGap} pb-6`}>
+      {items.map((item) => (
+        <ItemRow key={item._id} item={item} kind={kind} viewInMap={viewInMap} />
+      ))}
+      {items.length === 0 && <li className={`${arial} text-[16px]`}>{kind.empty}</li>}
+    </ul>
+  );
+});
+
+const ItemRow = memo(function ItemRow({ item, kind, viewInMap }) {
+  const { Item } = kind;
+  const point = kind.point(item);
+  return (
+    // Desktop skips rendering off-screen cards. Not on phones: there cards are much
+    // taller than the placeholder size, and a fast fling outruns the lazy render,
+    // so cards flashed blank and the list jumped as they grew into place.
+    <li className="lg:[content-visibility:auto] lg:[contain-intrinsic-size:auto_176px]">
+      <Item item={item} onViewInMap={point?.lat != null ? () => viewInMap(point) : undefined} />
+    </li>
+  );
+});
 
 // Query string <-> filter state. Presets are stored by name (so "next7" stays relative to
 // the day the link is opened); a custom range is stored as from/to dates.
@@ -592,20 +614,51 @@ function PaneShell({ label, count, onClose, onReset, children }) {
   );
 }
 
-function SearchBox({ query, setQuery, autoFocus }) {
+// 16px text below desktop: iPhones zoom the page into any field with smaller text when
+// it's tapped.
+// onSubmitOnly (phones): the search applies when the keyboard's Search key is tapped,
+// which also closes the keyboard, rather than on every keystroke. The keyboard covers
+// most of the list while typing anyway, and redrawing it per letter made typing lag on
+// phones. Emptying the box still applies at once.
+function SearchBox({ query, setQuery, autoFocus, onSubmitOnly }) {
+  const [draft, setDraft] = useState(query);
+  // Follow changes made elsewhere (a removed chip, Clear All, another tab)
+  const [seen, setSeen] = useState(query);
+  if (seen !== query) {
+    setSeen(query);
+    setDraft(query);
+  }
+  const value = onSubmitOnly ? draft : query;
+
   return (
-    <label className="relative flex h-[30px] w-full items-center rounded-[10px] border border-black lg:min-w-0 lg:flex-1">
+    <form
+      role="search"
+      action=""
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (onSubmitOnly) setQuery(draft);
+        e.currentTarget.querySelector("input")?.blur(); // closes the phone keyboard
+      }}
+      className="relative flex h-[30px] w-full items-center rounded-[10px] border border-dashed border-black lg:min-w-0 lg:flex-1"
+    >
       <img src="/v2/icons/search.svg" alt="" width={13} height={14} className="absolute left-[9px]" />
-      <span className="sr-only">Search</span>
-      <input
-        type="search"
-        value={query}
-        autoFocus={autoFocus}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="SEARCH"
-        className={`${arial} h-full w-full rounded-[10px] bg-transparent pl-[26px] pr-3 text-[12px] placeholder:text-black focus:outline-none`}
-      />
-    </label>
+      <label className="contents">
+        <span className="sr-only">Search</span>
+        <input
+          type="search"
+          enterKeyHint="search"
+          value={value}
+          autoFocus={autoFocus}
+          onChange={(e) => {
+            if (!onSubmitOnly) return setQuery(e.target.value);
+            setDraft(e.target.value);
+            if (!e.target.value) setQuery("");
+          }}
+          placeholder="SEARCH"
+          className={`${arial} h-full w-full rounded-[10px] bg-transparent pl-[26px] pr-3 text-[16px] placeholder:text-[#6b6b6b] focus:outline-none lg:text-[12px]`}
+        />
+      </label>
+    </form>
   );
 }
 
