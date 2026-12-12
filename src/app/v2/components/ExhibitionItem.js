@@ -41,7 +41,7 @@ export default function ExhibitionItem({ item, onViewInMap }) {
         <div className="mt-auto flex items-center gap-[10px]">
           {/* Pulled in by the icon buttons' padding, so the icons line up with the text */}
           <div className="-ml-[5px] -mr-[7px] flex items-center gap-[2px]">
-            <StarButton />
+            <StarButton id={item._id} />
             <ShareButton title={item.Event} path={`/v2/show/${item.slug}`} />
           </div>
           {item.eventCount > 0 && <CountBadge count={item.eventCount} noun="Event" href={href} />}

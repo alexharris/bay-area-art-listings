@@ -4,7 +4,7 @@ import { arial, TAB_FILTERS, FURTHER } from "../lib/format";
 
 // Replaces the list while FILTERS is open: a Further Triennial chip, then
 // County and Filters columns (Locations has no Filters column). Selected options are underlined.
-export default function FiltersPanel({ tab, base, counties, county, setCounty, active, toggle }) {
+export default function FiltersPanel({ tab, base, counties, county, setCounty, active, toggle, ctx }) {
   const isExhibitions = tab === "exhibitions";
   const furtherCount = isExhibitions ? base.filter(FURTHER.test).length : 0;
   const furtherOn = active.includes(FURTHER.key);
@@ -37,7 +37,7 @@ export default function FiltersPanel({ tab, base, counties, county, setCounty, a
         {TAB_FILTERS[tab].length > 0 && (
           <Column heading="FILTERS">
             {TAB_FILTERS[tab].map((f) => {
-              const count = base.filter(f.test).length;
+              const count = base.filter((i) => f.test(i, ctx)).length;
               const selected = active.includes(f.key);
               return (
                 <Option

@@ -2,16 +2,34 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { toggleStar, useIsStarred } from "../lib/stars";
 
 // Icon buttons get a 32px tap area around a smaller icon, so they're easy to hit on a
 // phone. Rows of them pull in by the padding (-ml/-mr) to keep the icon itself lined up.
 const iconButton = "flex size-[32px] items-center justify-center rounded-full hover:bg-[#f5f5f5]";
 
-// Favorites aren't wired up in v2 yet
-export function StarButton({ label = "Star exhibition" }) {
+// Stars an exhibition on this device (see lib/stars). The FILTERS pane's Starred option
+// lists them. Filled in the maps' yellow; outline until stored stars have loaded.
+export function StarButton({ id }) {
+  const starred = useIsStarred(id);
   return (
-    <button type="button" aria-label={label} className={iconButton}>
-      <img src="/v2/icons/star.svg" alt="" width={22} height={22} />
+    <button
+      type="button"
+      aria-pressed={starred}
+      aria-label={starred ? "Unstar exhibition" : "Star exhibition"}
+      title={starred ? "Unstar" : "Star"}
+      onClick={() => toggleStar(id)}
+      className={iconButton}
+    >
+      <svg width={22} height={22} viewBox="0 0 20 20" aria-hidden="true">
+        <path
+          d="M10 1.66667L12.575 6.88333L18.3333 7.725L14.1667 11.7833L15.15 17.5167L10 14.8083L4.85 17.5167L5.83333 11.7833L1.66667 7.725L7.425 6.88333L10 1.66667Z"
+          fill={starred ? "#EDCF25" : "none"}
+          stroke="#1E1E1E"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
     </button>
   );
 }

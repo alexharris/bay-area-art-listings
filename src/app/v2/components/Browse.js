@@ -9,6 +9,7 @@ import LocationItem from "./LocationItem";
 import FiltersPanel from "./FiltersPanel";
 import CalendarPanel from "./CalendarPanel";
 import { MapView, useIsDesktop } from "./MapFrame";
+import { useStarredIds } from "../lib/stars";
 import { arial, TAB_FILTERS, FURTHER, DATE_PRESETS, inDateRange, isOpenToday, todayLA } from "../lib/format";
 
 const TABS = [
@@ -129,11 +130,16 @@ export default function Browse({ initialTab, data }) {
     [searched, dateRange, hasDates, tab]
   );
 
+  // Stars matter only while the Starred filter is on or its count is showing, so starring
+  // a show otherwise doesn't re-filter the list or redraw the map
+  const starred = useStarredIds(tab === "exhibitions" && (active.includes("starred") || panel === "filters"));
+  const filterCtx = useMemo(() => ({ starred }), [starred]);
+
   const visible = useMemo(() => {
     if (active.length === 0) return base;
     const tests = [...TAB_FILTERS[tab], FURTHER].filter((f) => active.includes(f.key));
-    return base.filter((i) => tests.every((f) => f.test(i)));
-  }, [base, active, tab]);
+    return base.filter((i) => tests.every((f) => f.test(i, filterCtx)));
+  }, [base, active, tab, filterCtx]);
 
   // One map marker per venue
   const points = useMemo(() => {
@@ -369,6 +375,7 @@ export default function Browse({ initialTab, data }) {
                 setCounty={setCounty}
                 active={active}
                 toggle={toggleFilter}
+                ctx={filterCtx}
               />
             </PaneShell>
           ) : (

@@ -62,6 +62,8 @@ export const EXHIBITION_FILTERS = [
   { key: "onViewToday", label: "On View Today", test: (l) => l.isOnViewToday },
   { key: "endingSoon", label: "Ending Soon", test: (l) => { const d = daysUntil(l.EndDate); return d >= 0 && d <= 7; } },
   { key: "comingUp", label: "Coming Up", test: (l) => l.StartDate > todayLA() },
+  // ctx.starred: this device's starred ids (see lib/stars), passed in by Browse
+  { key: "starred", label: "Starred", test: (l, ctx) => ctx.starred.has(l._id) },
 ];
 
 export const FURTHER = { key: "further", label: "Further Triennial", test: (l) => hasTag(l, "further2027") };

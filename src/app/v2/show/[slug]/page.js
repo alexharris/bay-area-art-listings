@@ -81,7 +81,7 @@ export default async function V2ShowPage({ params }) {
       points={points}
       actions={
         <div className="-mr-[7px] flex shrink-0 items-center gap-[2px]">
-          <StarButton />
+          <StarButton id={show._id} />
           <ShareButton title={show.Event} path={`/v2/show/${show.slug}`} />
         </div>
       }
