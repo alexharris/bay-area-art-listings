@@ -103,18 +103,18 @@ function Legend({ points, highlight, defaultLabel }) {
       ? ["Event (upcoming)", "Event (today)"]
       : [`${defaultLabel} (closed today)`, `${defaultLabel} (open today)`];
   const rows = [
+    ...(highlight ? [[COLORS.highlight, highlight]] : []),
     [COLORS.open, openLabel],
     ...(points.some((p) => !p.inactive && !p.open && p.name !== highlight) ? [[COLORS.closed, closedLabel]] : []),
-    ...(highlight ? [[COLORS.highlight, "This venue"]] : []),
     ...(points.some((p) => p.inactive) ? [[COLORS.inactive, "No exhibitions listed"]] : []),
   ];
   return (
     <div
-      className={`${arial} pointer-events-none absolute bottom-[26px] left-[10px] z-[1] flex flex-col gap-[8px] rounded-[10px] bg-white px-[12px] py-[8px] text-[14px] leading-none`}
+      className={`${arial} pointer-events-none absolute bottom-[26px] left-[10px] z-[1] flex flex-col gap-[8px] max-w-[calc(100%-20px)] rounded-[10px] bg-white px-[12px] py-[8px] text-[14px] leading-[1.15] sm:max-w-[280px]`}
     >
       {rows.map(([color, label]) => (
-        <div key={label} className="flex items-center gap-[8px]">
-          <span className="h-[14px] w-[14px] rounded-full" style={{ backgroundColor: color }} />
+        <div key={label} className="flex items-start gap-[8px]">
+          <span className="mt-[1px] h-[14px] w-[14px] shrink-0 rounded-full" style={{ backgroundColor: color }} />
           {label}
         </div>
       ))}
@@ -123,6 +123,9 @@ function Legend({ points, highlight, defaultLabel }) {
 }
 
 export default function VenueMapGL({ points, county = "", focus = null, target = null, highlight = null, defaultLabel = "Location" }) {
+  // The "View in Map" venue is marked like a detail page's own venue: large, purple and
+  // named in the legend
+  highlight = highlight ?? target?.name ?? null;
   const router = useRouter();
   const container = useRef(null);
   const mapRef = useRef(null);

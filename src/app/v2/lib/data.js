@@ -211,7 +211,7 @@ export const getV2Show = cache(async (slug) => {
   };
 });
 
-// One venue by slug, with its current exhibitions (and how many events each has)
+// One venue by slug, with its current exhibitions (and how many events each has) and events
 export const getV2Location = cache(async (slug) => {
   const [locations, listings, events] = await Promise.all([
     getV2Locations(),
@@ -224,5 +224,6 @@ export const getV2Location = cache(async (slug) => {
     ...location,
     ...showFlags(listings, location.name),
     exhibitions: withEventCounts(listings.filter((l) => l.locationName === location.name), events),
+    events: events.filter((e) => e.locationName === location.name),
   };
 });

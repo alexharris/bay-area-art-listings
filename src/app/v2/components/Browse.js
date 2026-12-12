@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import DashedRule from "./DashedRule";
 import ExhibitionItem from "./ExhibitionItem";
@@ -73,6 +73,35 @@ export default function Browse({ initialTab, data }) {
     setPanel(null);
     setMapTarget(null);
   }
+
+  // Filter state lives in the query string too, so any view can be shared or bookmarked.
+  // Read once on load (before paint, so there's no flash of the unfiltered list), then
+  // mirrored back with replaceState as things change.
+  const urlLoaded = useRef(false);
+  useLayoutEffect(() => {
+    const s = readFilterParams(window.location.search, tab);
+    if (s.query) setQuery(s.query);
+    if (s.county) setCounty(s.county);
+    if (s.active.length) setActive(s.active);
+    if (s.datePreset !== "anytime") {
+      setDatePreset(s.datePreset);
+      setDateRange(s.dateRange);
+    }
+    urlLoaded.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!urlLoaded.current) return;
+    // Debounced: typing in search would otherwise replace the URL on every keystroke
+    const t = setTimeout(() => {
+      const search = writeFilterParams({ query, county, active, datePreset, dateRange, hasDates: tab !== "locations" });
+      const url = window.location.pathname + search + window.location.hash;
+      if (url !== window.location.pathname + window.location.search + window.location.hash) {
+        window.history.replaceState(window.history.state, "", url);
+      }
+    }, 250);
+    return () => clearTimeout(t);
+  }, [query, county, active, datePreset, dateRange, tab]);
 
   const isDesktop = useIsDesktop();
   const { listRef, stickyRef, navRef } = useHideOnScrollDown(isDesktop === false && !mobileMap);
@@ -224,17 +253,20 @@ export default function Browse({ initialTab, data }) {
         >
         <div ref={navRef} className="flex flex-col gap-[13px] pb-[13px] pt-[12px] lg:pt-0">
         {/* Tabs */}
-        <nav className={`${arial} flex h-[30px] w-full items-center justify-between text-[16px] lg:justify-start lg:gap-[21px]`}>
-          {TABS.map((t) => (
+        <nav className={`${arial} flex h-[30px] w-full items-center justify-start gap-[21px] text-[16px]`}>
+          {TABS.map((t) => {
+            // Search, county and dates carry across tabs, so their links keep them
+            const href = t.href + writeFilterParams({ query, county, active: [], datePreset, dateRange, hasDates: t.key !== "locations" });
+            return (
             <a
               key={t.key}
-              href={t.href}
+              href={href}
               onClick={(e) => {
                 // Let modified clicks open a new tab/window as usual
                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
                 e.preventDefault();
                 if (t.key === tab) return;
-                window.history.pushState(null, "", t.href);
+                window.history.pushState(null, "", href);
                 document.title = t.title;
               }}
               aria-current={t.key === tab ? "page" : undefined}
@@ -242,7 +274,8 @@ export default function Browse({ initialTab, data }) {
             >
               {t.label}
             </a>
-          ))}
+            );
+          })}
         </nav>
 
         <DashedRule className="text-[#b9b9b9]" />
@@ -357,6 +390,46 @@ export default function Browse({ initialTab, data }) {
         </div>
       </div>
   );
+}
+
+// Query string <-> filter state. Presets are stored by name (so "next7" stays relative to
+// the day the link is opened); a custom range is stored as from/to dates.
+//   ?q=search&county=Alameda&dates=next7&filters=onViewToday,endingSoon
+//   ?dates=2027-01-01..2027-01-31
+const YMD = /^\d{4}-\d{2}-\d{2}$/;
+function filterKeysFor(tab) {
+  return [...TAB_FILTERS[tab], ...(tab === "exhibitions" ? [FURTHER] : [])].map((f) => f.key);
+}
+function readFilterParams(search, tab) {
+  const p = new URLSearchParams(search);
+  const keys = filterKeysFor(tab);
+  const active = (p.get("filters") ?? "").split(",").filter((k) => keys.includes(k));
+  let datePreset = "anytime";
+  let dateRange = null;
+  const dates = p.get("dates");
+  if (tab !== "locations" && dates) {
+    const [from, to = from] = dates.split("..");
+    const preset = DATE_PRESETS.find((d) => d.key === dates);
+    if (preset) {
+      datePreset = preset.key;
+      dateRange = preset.range();
+    } else if (YMD.test(from) && YMD.test(to)) {
+      datePreset = "custom";
+      dateRange = from <= to ? { from, to } : { from: to, to: from };
+    }
+  }
+  return { query: p.get("q") ?? "", county: p.get("county") ?? "", active, datePreset, dateRange };
+}
+function writeFilterParams({ query, county, active, datePreset, dateRange, hasDates }) {
+  const p = new URLSearchParams();
+  if (query.trim()) p.set("q", query.trim());
+  if (county) p.set("county", county);
+  if (hasDates && datePreset === "custom" && dateRange) {
+    p.set("dates", dateRange.from === dateRange.to ? dateRange.from : `${dateRange.from}..${dateRange.to}`);
+  } else if (hasDates && datePreset !== "anytime") p.set("dates", datePreset);
+  if (active.length) p.set("filters", active.join(","));
+  const s = p.toString().replace(/%2C/g, ",");
+  return s ? `?${s}` : "";
 }
 
 // Phones only: hides the nav rows while scrolling down once the first card has reached

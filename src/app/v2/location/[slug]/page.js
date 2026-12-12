@@ -1,9 +1,12 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import DetailShell, { SectionHeading } from "../../components/DetailShell";
-import VenueDetails from "../../components/VenueDetails";
+import VenueDetails, { WeeklyHours } from "../../components/VenueDetails";
 import ExhibitionItem from "../../components/ExhibitionItem";
+import AddToCalendar from "../../components/AddToCalendar";
+import { eventOptions } from "../../lib/calendar";
 import { getV2Location, getV2VenuePoints } from "../../lib/data";
-import { arial, isOpenToday } from "../../lib/format";
+import { arial, eventDate, isOpenToday, weeklyHours } from "../../lib/format";
 
 export const revalidate = 60;
 
@@ -26,9 +29,9 @@ export default async function V2LocationPage({ params }) {
       <div className="flex flex-col gap-[22px]">
         <h1 className={`${arial} max-w-[470px] text-[24px] font-bold leading-[1.2]`}>{location.name}</h1>
 
-        <VenueDetails address={location.address} url={location.url} hours={location.hours} weekly />
+        <VenueDetails address={location.address} url={location.url} />
 
-        <section className="flex flex-col gap-[25px]">
+        <section className="flex flex-col gap-[13px]">
           <SectionHeading>Exhibitions</SectionHeading>
           {location.exhibitions.length > 0 ? (
             <ul className="flex flex-col gap-[16px] md:grid md:grid-cols-2 lg:flex">
@@ -42,6 +45,43 @@ export default async function V2LocationPage({ params }) {
             <p className={`${arial} text-[16px]`}>No current exhibitions.</p>
           )}
         </section>
+
+        {location.events.length > 0 && (
+          <section className="flex flex-col gap-[13px]">
+            <SectionHeading>Events</SectionHeading>
+            {/* Just each event's title, exhibition and date: the image and venue would only
+                repeat the page's own */}
+            <ul className={`${arial} flex flex-col rounded-[8px] border border-[#e3e3e3] bg-white px-[12px] text-[16px]`}>
+              {location.events.map((e) => (
+                <li key={e._id} className="flex flex-col items-start gap-[4px] border-t border-[#e3e3e3] py-[12px] leading-[1.2] first:border-t-0">
+                  {e.url ? (
+                    <a href={e.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                      {e.title}
+                    </a>
+                  ) : (
+                    <p>{e.title}</p>
+                  )}
+                  {e.relatedShow &&
+                    (e.relatedShowSlug ? (
+                      <Link href={`/v2/show/${e.relatedShowSlug}`} className="text-[#6b6b6b] hover:text-black hover:underline">
+                        Part of: {e.relatedShow}
+                      </Link>
+                    ) : (
+                      <p className="text-[#6b6b6b]">Part of: {e.relatedShow}</p>
+                    ))}
+                  <AddToCalendar options={eventOptions(e)}>{eventDate(e)}</AddToCalendar>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {weeklyHours(location.hours) && (
+          <section className="flex flex-col gap-[13px]">
+            <SectionHeading>Hours</SectionHeading>
+            <WeeklyHours hours={location.hours} />
+          </section>
+        )}
       </div>
     </DetailShell>
   );
