@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { arial } from "../lib/format";
+import { dashedUnderline } from "./DashedRule";
 import { googleCalendarUrl } from "../lib/calendar";
 
 // A date that opens an "add to calendar" popover. options come from exhibitionOptions()
@@ -76,7 +77,7 @@ export default function AddToCalendar({ options, children, className = "" }) {
         className={`group flex items-start gap-[6px] text-left ${className}`}
       >
         {icon}
-        <span className="underline decoration-[#b9b9b9] decoration-dashed underline-offset-[3px] group-hover:decoration-black">
+        <span style={dashedUnderline} className="group-hover:[--dash:#000]">
           {children}
         </span>
       </button>

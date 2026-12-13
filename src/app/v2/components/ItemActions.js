@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { dashedBox } from "./DashedRule";
 import { useEffect, useRef, useState } from "react";
 import { toggleStar, useIsStarred } from "../lib/stars";
 
@@ -142,7 +143,8 @@ export function CountBadge({ count, noun, href }) {
   return (
     <Link
       href={href}
-      className="flex h-[30px] items-center rounded-[10px] border border-dashed border-[#b9b9b9] px-[12px] font-[Arial,Helvetica,sans-serif] text-[13px] text-[#6b6b6b] hover:text-black hover:underline"
+      style={dashedBox}
+      className="flex h-[30px] items-center rounded-[10px] px-[12px] font-[Arial,Helvetica,sans-serif] text-[13px] text-[#6b6b6b] hover:text-black hover:underline"
     >
       {count} {noun}
       {count === 1 ? "" : "s"}

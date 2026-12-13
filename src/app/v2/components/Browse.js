@@ -292,7 +292,7 @@ export default function Browse({ initialTab, data }) {
           })}
         </nav>
 
-        <DashedRule className="text-[#b9b9b9]" />
+        <DashedRule />
 
         {/* Desktop: search box, filters, calendar */}
         <div className="hidden items-center justify-between gap-[24px] lg:flex lg:pr-[13px]">
@@ -331,12 +331,12 @@ export default function Browse({ initialTab, data }) {
 
         {chips.length > 0 && !panel && (
           <div className="flex flex-col gap-[13px] pb-[13px]">
-            <DashedRule className="text-[#e3e3e3]" />
+            <DashedRule />
             <ActiveChips chips={chips} onClear={clearAll} count={visible.length} tab={tab} />
           </div>
         )}
 
-        <DashedRule className="text-[#b9b9b9]" />
+        <DashedRule />
         </div>
 
         {/* Desktop: the layout's map. Phones: inline here, when toggled to Map View. */}
@@ -639,7 +639,7 @@ function SearchBox({ query, setQuery, autoFocus, onSubmitOnly }) {
         if (onSubmitOnly) setQuery(draft);
         e.currentTarget.querySelector("input")?.blur(); // closes the phone keyboard
       }}
-      className="relative flex h-[30px] w-full items-center rounded-[10px] border border-dashed border-black lg:min-w-0 lg:flex-1"
+      className="relative flex h-[30px] w-full items-center rounded-[10px] border border-[#b9b9b9] lg:min-w-0 lg:flex-1"
     >
       <img src="/v2/icons/search.svg" alt="" width={13} height={14} className="absolute left-[9px]" />
       <label className="contents">
