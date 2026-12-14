@@ -421,15 +421,20 @@ export default function Browse({ initialTab, data }) {
 const ItemList = memo(function ItemList({ items, kind, viewInMap }) {
   return (
     <ul className={`flex flex-col ${kind.listGap} pb-6`}>
-      {items.map((item) => (
-        <ItemRow key={item._id} item={item} kind={kind} viewInMap={viewInMap} />
+      {items.map((item, i) => (
+        <ItemRow key={item._id} item={item} kind={kind} viewInMap={viewInMap} first={i < EAGER ? (i === 0 ? "lcp" : "eager") : undefined} />
       ))}
       {items.length === 0 && <li className={`${arial} text-[16px]`}>{kind.empty}</li>}
     </ul>
   );
 });
 
-const ItemRow = memo(function ItemRow({ item, kind, viewInMap }) {
+// The first few cards are on screen when the page opens, and the first one's image is
+// usually the largest thing painted (LCP), so their images load right away instead of
+// lazily; the first at high priority.
+const EAGER = 4;
+
+const ItemRow = memo(function ItemRow({ item, kind, viewInMap, first }) {
   const { Item } = kind;
   const point = kind.point(item);
   return (
@@ -437,7 +442,7 @@ const ItemRow = memo(function ItemRow({ item, kind, viewInMap }) {
     // taller than the placeholder size, and a fast fling outruns the lazy render,
     // so cards flashed blank and the list jumped as they grew into place.
     <li className="lg:[content-visibility:auto] lg:[contain-intrinsic-size:auto_176px]">
-      <Item item={item} onViewInMap={point?.lat != null ? () => viewInMap(point) : undefined} />
+      <Item item={item} first={first} onViewInMap={point?.lat != null ? () => viewInMap(point) : undefined} />
     </li>
   );
 });

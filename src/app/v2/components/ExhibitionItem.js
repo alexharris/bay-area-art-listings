@@ -10,7 +10,8 @@ import { arial, dateRange } from "../lib/format";
 // Desktop: 150px thumbnail beside the text. Mobile: full-bleed image above it.
 // The title is a heading (h2 in the lists, h3 under a venue page's "Exhibitions"), so
 // screen reader users can jump card to card.
-export default function ExhibitionItem({ item, onViewInMap, headingLevel = 2 }) {
+// first: "lcp" | "eager" for the cards at the top of a list (see Browse)
+export default function ExhibitionItem({ item, onViewInMap, headingLevel = 2, first }) {
   const href = `/v2/show/${item.slug}`;
   const Heading = `h${headingLevel}`;
   return (
@@ -23,7 +24,7 @@ export default function ExhibitionItem({ item, onViewInMap, headingLevel = 2 }) 
       >
         {item.eventImageUrl && (
           // Remote images from many hosts, so a plain img rather than next/image
-          <img src={item.eventImageUrl} alt="" loading="lazy" className="size-full object-cover" />
+          <img src={item.eventImageUrl} alt="" loading={first ? "eager" : "lazy"} fetchPriority={first === "lcp" ? "high" : undefined} className="size-full object-cover" />
         )}
       </Link>
       <div className={`${arial} ${cardText} flex min-w-0 flex-col items-start gap-[7px] text-[16px] leading-[1.2] lg:flex-1`}>

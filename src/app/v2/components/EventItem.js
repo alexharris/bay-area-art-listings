@@ -9,7 +9,8 @@ import { arial, eventDate } from "../lib/format";
 // a 150px thumbnail beside the text from tablet width up, full bleed above it on phones.
 // Not on the exhibition's own page (showRelated false), where it would repeat.
 // The title is a heading: h2 in the lists, h3 under an exhibition page's "Events".
-export default function EventItem({ item, showRelated = true, onViewInMap, headingLevel = 2 }) {
+// first: "lcp" | "eager" for the cards at the top of a list (see Browse)
+export default function EventItem({ item, showRelated = true, onViewInMap, headingLevel = 2, first }) {
   const Heading = `h${headingLevel}`;
   const image = showRelated && item.imageUrl && item.relatedShowSlug;
   const text = (
@@ -62,7 +63,7 @@ export default function EventItem({ item, showRelated = true, onViewInMap, headi
         className={cardImageFromTablet}
       >
         {/* Remote images from many hosts, so a plain img rather than next/image */}
-        <img src={item.imageUrl} alt="" loading="lazy" className="size-full object-cover" />
+        <img src={item.imageUrl} alt="" loading={first ? "eager" : "lazy"} fetchPriority={first === "lcp" ? "high" : undefined} className="size-full object-cover" />
       </Link>
       {text}
     </div>
