@@ -8,6 +8,8 @@ import { exhibitionOptions } from "../../lib/calendar";
 import { ExternalLink, ShareButton, StarButton } from "../../components/ItemActions";
 import { getV2Show, getV2VenuePoints } from "../../lib/data";
 import { arial, dateRange, isOpenToday, todayLA } from "../../lib/format";
+import { clip, exhibitionLd, pageMetadata } from "../../lib/seo";
+import JsonLd from "../../components/JsonLd";
 
 export const revalidate = 60;
 
@@ -32,32 +34,19 @@ function TitleWithLink({ title, url }) {
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const show = await getV2Show(slug);
-  if (!show) return { title: "v2" };
+  if (!show) return {};
 
-  // Link previews for the share button (iMessage, Slack, social): dates and venue, plus the image
-  const description = [
-    dateRange(show.StartDate, show.EndDate),
-    show.locationName && `at ${show.locationName}`,
-  ]
+  // Search results and link previews (the share button, iMessage, Slack, social): dates
+  // and venue first, then the start of the show's description, plus its image
+  const when = [dateRange(show.StartDate, show.EndDate), show.locationName && `at ${show.locationName}`]
     .filter(Boolean)
     .join(" ");
-  const image = show.eventImageUrl;
-  return {
-    title: `v2 ${show.Event}`,
-    description,
-    openGraph: {
-      title: show.Event,
-      description,
-      url: `/v2/show/${slug}`,
-      ...(image && { images: [{ url: image }] }),
-    },
-    twitter: {
-      card: image ? "summary_large_image" : "summary",
-      title: show.Event,
-      description,
-      ...(image && { images: [image] }),
-    },
-  };
+  return pageMetadata({
+    title: `${show.Event} | Art Board`,
+    description: clip([`${when}.`, show.description].filter(Boolean).join(" ")),
+    path: `/v2/show/${slug}`,
+    image: show.eventImageUrl,
+  });
 }
 
 export default async function V2ShowPage({ params }) {
@@ -74,6 +63,8 @@ export default async function V2ShowPage({ params }) {
   };
 
   return (
+    <>
+    <JsonLd data={exhibitionLd(show)} />
     <DetailShell
       mapLabel="Exhibition"
       backHref="/v2"
@@ -90,7 +81,7 @@ export default async function V2ShowPage({ params }) {
           the map): image above the info. */}
       <div className="md:grid md:grid-cols-2 md:items-start md:gap-[24px] lg:block">
         {show.eventImageUrl ? (
-          <img src={show.eventImageUrl} alt="" className="h-auto w-full rounded-[10px]" />
+          <img src={show.eventImageUrl} alt={show.Event} className="h-auto w-full rounded-[10px]" />
         ) : (
           <div className="aspect-video w-full rounded-[10px] bg-[#f2f2f2]" />
         )}
@@ -135,5 +126,6 @@ export default async function V2ShowPage({ params }) {
         </section>
       )}
     </DetailShell>
+    </>
   );
 }

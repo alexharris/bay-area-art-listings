@@ -8,13 +8,22 @@ import { NewTab } from "../../components/ItemActions";
 import { eventOptions } from "../../lib/calendar";
 import { getV2Location, getV2VenuePoints } from "../../lib/data";
 import { arial, eventDate, isOpenToday, weeklyHours } from "../../lib/format";
+import { clip, pageMetadata, venueLd } from "../../lib/seo";
+import JsonLd from "../../components/JsonLd";
 
 export const revalidate = 60;
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const location = await getV2Location(slug);
-  return { title: location ? `v2 ${location.name}` : "v2" };
+  if (!location) return {};
+  const n = location.exhibitions.length;
+  const onView = n ? `${n} exhibition${n === 1 ? "" : "s"} listed` : "Exhibitions and events";
+  return pageMetadata({
+    title: `${location.name} | Art Board`,
+    description: clip(`${onView} at ${location.name}${location.address ? `, ${location.address}` : ""}, with opening hours and upcoming events.`),
+    path: `/v2/location/${slug}`,
+  });
 }
 
 export default async function V2LocationPage({ params }) {
@@ -26,6 +35,8 @@ export default async function V2LocationPage({ params }) {
   const point = location.geolocation && { name: location.name, open: location.hasCurrentShows && isOpenToday(location.hours), inactive: !location.hasShows, ...location.geolocation };
 
   return (
+    <>
+    <JsonLd data={venueLd(location)} />
     <DetailShell backHref="/v2/locations" venuePoint={point} points={points} mapLabel="Location">
       <div className="flex flex-col gap-[22px]">
         <h1 className={`${arial} max-w-[470px] text-[24px] font-bold leading-[1.2]`}>{location.name}</h1>
@@ -88,5 +99,6 @@ export default async function V2LocationPage({ params }) {
         )}
       </div>
     </DetailShell>
+    </>
   );
 }

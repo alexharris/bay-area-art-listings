@@ -10,12 +10,14 @@ import FiltersPanel from "./FiltersPanel";
 import CalendarPanel from "./CalendarPanel";
 import { MapView, useIsDesktop } from "./MapFrame";
 import { useStarredIds } from "../lib/stars";
+import { PAGES } from "../lib/seo";
 import { arial, TAB_FILTERS, FURTHER, DATE_PRESETS, inDateRange, isOpenToday, todayLA } from "../lib/format";
 
 const TABS = [
-  { key: "exhibitions", label: "EXHIBITIONS", href: "/v2", title: "v2 | Art Board", heading: "Bay Area art exhibitions" },
-  { key: "events", label: "EVENTS", href: "/v2/events", title: "v2 Events", heading: "Bay Area art events" },
-  { key: "locations", label: "LOCATIONS", href: "/v2/locations", title: "v2 Locations", heading: "Bay Area art venues" },
+  // title: the browser tab's title after switching tabs, the same as the page's own
+  { key: "exhibitions", label: "EXHIBITIONS", href: "/v2", title: PAGES.exhibitions.title, heading: "Bay Area art exhibitions" },
+  { key: "events", label: "EVENTS", href: "/v2/events", title: PAGES.events.title, heading: "Bay Area art events" },
+  { key: "locations", label: "LOCATIONS", href: "/v2/locations", title: PAGES.locations.title, heading: "Bay Area art venues" },
 ];
 
 // Per-tab accessors so one view can list exhibitions, events or venues

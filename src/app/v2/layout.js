@@ -2,15 +2,14 @@ import Header from "./components/Header";
 import DashedRule from "./components/DashedRule";
 import { NavTracker } from "./components/BackButton";
 import { MapProvider, MapFrame } from "./components/MapFrame";
+import { V2_PUBLIC } from "./lib/seo";
 
 // Experimental front-end rebuild. Lives outside the (site) route group so it
 // inherits only the root layout (globals.css, analytics) and none of the
-// current site's chrome. Kept out of search results while it's in progress.
+// current site's chrome. Kept out of search results until launch (V2_PUBLIC in lib/seo).
+// Each page sets its own title, description and canonical URL (pageMetadata in lib/seo).
 
-export const metadata = {
-  title: "v2",
-  robots: { index: false, follow: false },
-};
+export const metadata = V2_PUBLIC ? {} : { robots: { index: false, follow: false } };
 
 // The map lives here, not in the pages, so it stays loaded while you navigate (see MapFrame)
 export default function V2Layout({ children }) {

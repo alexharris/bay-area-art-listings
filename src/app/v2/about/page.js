@@ -2,9 +2,10 @@ import { PortableText } from "@portabletext/react";
 import { client } from "@/sanity/lib/client";
 import { urlFor } from "@/sanity/lib/image";
 import { arial } from "../lib/format";
+import { PAGES, pageMetadata } from "../lib/seo";
 
 export const revalidate = 3600;
-export const metadata = { title: "v2 About" };
+export const metadata = pageMetadata(PAGES.about);
 
 // Same Sanity "About" page the current site shows in its About drawer, so edits in
 // the Studio show up in both places.
