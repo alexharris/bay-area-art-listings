@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { card, imageCardFromTablet, cardImageFromTablet, cardTextFromTablet } from "./Card";
-import { ExternalLink, ViewInMapButton } from "./ItemActions";
+import { ExternalLink, NewTab, ViewInMapButton } from "./ItemActions";
 import AddToCalendar from "./AddToCalendar";
 import { eventOptions } from "../lib/calendar";
 import { arial, eventDate } from "../lib/format";
@@ -8,25 +8,28 @@ import { arial, eventDate } from "../lib/format";
 // Events that belong to an exhibition show its image, laid out like ExhibitionItem:
 // a 150px thumbnail beside the text from tablet width up, full bleed above it on phones.
 // Not on the exhibition's own page (showRelated false), where it would repeat.
-export default function EventItem({ item, showRelated = true, onViewInMap }) {
+// The title is a heading: h2 in the lists, h3 under an exhibition page's "Events".
+export default function EventItem({ item, showRelated = true, onViewInMap, headingLevel = 2 }) {
+  const Heading = `h${headingLevel}`;
   const image = showRelated && item.imageUrl && item.relatedShowSlug;
   const text = (
     <div className={`${arial} ${image ? cardTextFromTablet : ""} flex min-w-0 flex-col items-start gap-[7px] text-[16px] leading-[1.2] md:flex-1`}>
       <div className="flex w-full items-start justify-between gap-[12px]">
-        <p className="font-bold">
+        <Heading className="font-bold">
           {item.url ? (
             <a href={item.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
               {item.title}
+              <NewTab />
             </a>
           ) : (
             item.title
           )}
-        </p>
+        </Heading>
         {/* The event's own page, or failing that its exhibition's (except on the exhibition's
             own page, which already has that arrow) */}
         <ExternalLink
           url={item.url ?? (showRelated ? item.showUrl : null)}
-          label={item.url ? "Open the event's page" : "Open the venue's page for this show"}
+          label={item.url ? `Open the page for ${item.title}` : `Open the venue's page for ${item.relatedShow ?? item.title}`}
         />
       </div>
       {showRelated && item.relatedShow && (
@@ -34,7 +37,7 @@ export default function EventItem({ item, showRelated = true, onViewInMap }) {
           Part of: {item.relatedShow}
         </Link>
       )}
-      <AddToCalendar options={eventOptions(item)}>{eventDate(item)}</AddToCalendar>
+      <AddToCalendar options={eventOptions(item)} name={item.title}>{eventDate(item)}</AddToCalendar>
       {item.locationName && (
         <Link href={`/v2/location/${item.locationSlug}`} className="flex items-start gap-[6px] hover:underline">
           <img src="/v2/icons/map.svg" alt="" width={14} height={14} className="mt-[3px] shrink-0" />
@@ -44,7 +47,7 @@ export default function EventItem({ item, showRelated = true, onViewInMap }) {
       {/* Pushed to the bottom, level with the thumbnail's bottom edge from tablet width up */}
       {onViewInMap && (
         <div className="mt-auto">
-          <ViewInMapButton onClick={onViewInMap} />
+          <ViewInMapButton onClick={onViewInMap} name={item.title} />
         </div>
       )}
     </div>

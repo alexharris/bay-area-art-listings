@@ -11,13 +11,17 @@ const iconButton = "flex size-[32px] items-center justify-center rounded-full ho
 
 // Stars an exhibition on this device (see lib/stars). The FILTERS pane's Starred option
 // lists them. Filled in the maps' yellow; outline until stored stars have loaded.
-export function StarButton({ id }) {
+// The yellow is too pale against white (1.6:1) to show the state alone (WCAG 1.4.11),
+// so a starred star's outline is also drawn heavier.
+// The name stays "Star …" either way; aria-pressed says whether it's on (a label that
+// also flipped to "Unstar" would read as "Unstar, pressed", a double negative).
+export function StarButton({ id, name }) {
   const starred = useIsStarred(id);
   return (
     <button
       type="button"
       aria-pressed={starred}
-      aria-label={starred ? "Unstar exhibition" : "Star exhibition"}
+      aria-label={name ? `Star ${name}` : "Star exhibition"}
       title={starred ? "Unstar" : "Star"}
       onClick={() => toggleStar(id)}
       className={iconButton}
@@ -27,6 +31,7 @@ export function StarButton({ id }) {
           d="M10 1.66667L12.575 6.88333L18.3333 7.725L14.1667 11.7833L15.15 17.5167L10 14.8083L4.85 17.5167L5.83333 11.7833L1.66667 7.725L7.425 6.88333L10 1.66667Z"
           fill={starred ? "#EDCF25" : "none"}
           stroke="#1E1E1E"
+          strokeWidth={starred ? 1.75 : 1}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -92,7 +97,7 @@ export function ShareButton({ title, path }) {
 
   return (
     <span className="relative inline-flex">
-      <button type="button" aria-label="Share" title="Share" onClick={share} className={iconButton}>
+      <button type="button" aria-label={`Share ${title}`} title="Share" onClick={share} className={iconButton}>
         <img src="/v2/icons/share.svg" alt="" width={18} height={18} className="-mt-[1px]" />
       </button>
       <span
@@ -106,6 +111,11 @@ export function ShareButton({ title, path }) {
   );
 }
 
+// Said after a link that opens in a new tab, so it doesn't happen unannounced
+export function NewTab() {
+  return <span className="sr-only"> (opens in new tab)</span>;
+}
+
 // Up-right arrow to the listing's own page on another site, opened in a new tab
 export function ExternalLink({ url, label = "Open the venue's page for this show" }) {
   if (!url) return null;
@@ -114,7 +124,7 @@ export function ExternalLink({ url, label = "Open the venue's page for this show
       href={/^https?:\/\//.test(url) ? url : `https://${url}`}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={label}
+      aria-label={`${label} (opens in new tab)`}
       title={label}
       className="-m-[6px] flex size-[26px] shrink-0 items-center justify-center rounded-full hover:bg-[#f5f5f5]"
     >
@@ -123,8 +133,9 @@ export function ExternalLink({ url, label = "Open the venue's page for this show
   );
 }
 
-// Flies the map to this item's venue (on phones, switches to the map first)
-export function ViewInMapButton({ onClick }) {
+// Flies the map to this item's venue (on phones, switches to the map first). `name`
+// (hidden, after the visible words) tells screen reader users which of the many.
+export function ViewInMapButton({ onClick, name }) {
   return (
     <button
       type="button"
@@ -132,6 +143,7 @@ export function ViewInMapButton({ onClick }) {
       className="flex h-[30px] items-center rounded-[10px] bg-[#f5f5f5] px-[14px] font-[Arial,Helvetica,sans-serif] text-[13px] hover:bg-[#ebebeb]"
     >
       View in Map
+      {name && <span className="sr-only">: {name}</span>}
     </button>
   );
 }
@@ -139,7 +151,7 @@ export function ViewInMapButton({ onClick }) {
 // A count of what's listed for an item ("2 Events"), linking to the page that lists
 // them. Dashed outline and grey text, so it doesn't look like the filled grey buttons
 // beside it. Same height and text size as those buttons.
-export function CountBadge({ count, noun, href }) {
+export function CountBadge({ count, noun, href, name }) {
   return (
     <Link
       href={href}
@@ -148,6 +160,7 @@ export function CountBadge({ count, noun, href }) {
     >
       {count} {noun}
       {count === 1 ? "" : "s"}
+      {name && <span className="sr-only">: {name}</span>}
     </Link>
   );
 }

@@ -4,6 +4,7 @@ import DetailShell, { SectionHeading } from "../../components/DetailShell";
 import VenueDetails, { WeeklyHours } from "../../components/VenueDetails";
 import ExhibitionItem from "../../components/ExhibitionItem";
 import AddToCalendar from "../../components/AddToCalendar";
+import { NewTab } from "../../components/ItemActions";
 import { eventOptions } from "../../lib/calendar";
 import { getV2Location, getV2VenuePoints } from "../../lib/data";
 import { arial, eventDate, isOpenToday, weeklyHours } from "../../lib/format";
@@ -37,7 +38,7 @@ export default async function V2LocationPage({ params }) {
             <ul className="flex flex-col gap-[16px] md:grid md:grid-cols-2 lg:flex">
               {location.exhibitions.map((l) => (
                 <li key={l._id}>
-                  <ExhibitionItem item={l} />
+                  <ExhibitionItem item={l} headingLevel={3} />
                 </li>
               ))}
             </ul>
@@ -54,13 +55,16 @@ export default async function V2LocationPage({ params }) {
             <ul className={`${arial} flex flex-col rounded-[10px] border border-[#e3e3e3] bg-white px-[12px] text-[16px]`}>
               {location.events.map((e) => (
                 <li key={e._id} className="flex flex-col items-start gap-[4px] border-t border-[#e3e3e3] py-[12px] leading-[1.2] first:border-t-0">
-                  {e.url ? (
-                    <a href={e.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
-                      {e.title}
-                    </a>
-                  ) : (
-                    <p>{e.title}</p>
-                  )}
+                  <h3>
+                    {e.url ? (
+                      <a href={e.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                        {e.title}
+                        <NewTab />
+                      </a>
+                    ) : (
+                      e.title
+                    )}
+                  </h3>
                   {e.relatedShow &&
                     (e.relatedShowSlug ? (
                       <Link href={`/v2/show/${e.relatedShowSlug}`} className="text-[#6b6b6b] hover:text-black hover:underline">
@@ -69,7 +73,7 @@ export default async function V2LocationPage({ params }) {
                     ) : (
                       <p className="text-[#6b6b6b]">Part of: {e.relatedShow}</p>
                     ))}
-                  <AddToCalendar options={eventOptions(e)}>{eventDate(e)}</AddToCalendar>
+                  <AddToCalendar options={eventOptions(e)} name={e.title}>{eventDate(e)}</AddToCalendar>
                 </li>
               ))}
             </ul>

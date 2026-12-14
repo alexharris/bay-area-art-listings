@@ -5,12 +5,15 @@ import { createPortal } from "react-dom";
 import { arial } from "../lib/format";
 import { dashedUnderline } from "./DashedRule";
 import { googleCalendarUrl } from "../lib/calendar";
+import { NewTab } from "./ItemActions";
 
 // A date that opens an "add to calendar" popover. options come from exhibitionOptions()
 // or eventOptions() in lib/calendar. The popover is portalled to <body> and fixed in
 // place, because list items use content-visibility, which would clip it. It follows its
 // date as the page scrolls, and closes once the date leaves the screen.
-export default function AddToCalendar({ options, children, className = "" }) {
+// `name` (the show or event) goes in the button's screen reader name, after the date
+// it shows, so a list of them can be told apart.
+export default function AddToCalendar({ options, name, children, className = "" }) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef(null);
   const popRef = useRef(null);
@@ -34,14 +37,29 @@ export default function AddToCalendar({ options, children, className = "" }) {
       Object.assign(pop.style, { top: `${top}px`, left: `${left}px`, width: `${width}px`, visibility: "visible" });
     };
     place();
+    // Keyboard and screen reader users land in the popover (it's portalled to the end of
+    // the page, so Tab alone would never reach it)
+    popRef.current?.focus({ preventScroll: true });
 
     const onPointer = (e) => {
       if (!popRef.current?.contains(e.target) && !buttonRef.current?.contains(e.target)) close();
     };
+    const closeToButton = () => {
+      close();
+      buttonRef.current?.focus();
+    };
     const onKey = (e) => {
-      if (e.key === "Escape") {
-        close();
-        buttonRef.current?.focus();
+      if (e.key === "Escape") return closeToButton();
+      // Tabbing off either end of the popover closes it and goes back to the date, rather
+      // than on to the end of the page or back to its top
+      const pop = popRef.current;
+      if (e.key !== "Tab" || !pop?.contains(document.activeElement)) return;
+      const items = [...pop.querySelectorAll("a[href], button")];
+      const atStart = document.activeElement === pop || document.activeElement === items[0];
+      const atEnd = document.activeElement === items[items.length - 1];
+      if ((e.shiftKey && atStart) || (!e.shiftKey && atEnd)) {
+        e.preventDefault();
+        closeToButton();
       }
     };
     document.addEventListener("pointerdown", onPointer);
@@ -72,7 +90,7 @@ export default function AddToCalendar({ options, children, className = "" }) {
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`${typeof children === "string" ? children : "Date"}: add to calendar`}
+        aria-label={`${typeof children === "string" ? children : "Date"}: add ${name ?? "it"} to calendar`}
         onClick={() => setOpen((o) => !o)}
         className={`group flex items-start gap-[6px] text-left ${className}`}
       >
@@ -87,8 +105,9 @@ export default function AddToCalendar({ options, children, className = "" }) {
             ref={popRef}
             role="dialog"
             aria-label="Add to calendar"
+            tabIndex={-1}
             style={{ top: 0, left: 0, visibility: "hidden" }}
-            className={`${arial} fixed z-[1100] flex flex-col gap-[10px] rounded-[10px] border border-[#e3e3e3] bg-white p-[12px] text-[12px] shadow-[0_4px_16px_rgba(0,0,0,0.12)]`}
+            className={`${arial} fixed z-[1100] flex flex-col gap-[10px] rounded-[10px] border border-[#e3e3e3] bg-white p-[12px] text-[12px] shadow-[0_4px_16px_rgba(0,0,0,0.12)] focus:outline-none`}
           >
             <div className="flex items-center justify-between">
               <p className="uppercase">Add to calendar</p>
@@ -114,14 +133,21 @@ export default function AddToCalendar({ options, children, className = "" }) {
                     href={googleCalendarUrl(o)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={() => setOpen(false)}
+                    onClick={() => {
+                      setOpen(false);
+                      buttonRef.current?.focus();
+                    }}
                     className="flex h-[30px] items-center rounded-[10px] bg-[#f5f5f5] px-[12px] hover:bg-[#ebebeb]"
                   >
                     Google
+                    <NewTab />
                   </a>
                   <a
                     href={o.icsHref}
-                    onClick={() => setOpen(false)}
+                    onClick={() => {
+                      setOpen(false);
+                      buttonRef.current?.focus();
+                    }}
                     className="flex h-[30px] items-center rounded-[10px] bg-[#f5f5f5] px-[12px] hover:bg-[#ebebeb]"
                   >
                     Apple / Outlook

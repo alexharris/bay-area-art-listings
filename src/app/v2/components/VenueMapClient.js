@@ -9,16 +9,19 @@ import { arial } from "../lib/format";
 
 const SF = [37.7749, -122.4194];
 
-// Grey for venues with no exhibitions listed, green for a show on view at a venue open
+// Grey for venues with no exhibitions listed, blue for a show on view at a venue open
 // today, yellow otherwise (closed today, or shows not open yet)
 // Hot purple marks the venue a detail page is about
-const COLORS = { open: "#57AF41", closed: "#EDCF25", inactive: "#D4D4D4", highlight: "#E020F0" };
+// Open today is ocean blue, closed today yellow: 3.4:1 apart in lightness, so the
+// difference shows without colour vision (WCAG 1.4.1). Blue and yellow are also the
+// pair most colour-blind people can still tell apart.
+const COLORS = { open: "#0072B2", closed: "#EDCF25", inactive: "#D4D4D4", highlight: "#E020F0" };
 const dot = (p) => (p.inactive ? COLORS.inactive : p.open ? COLORS.open : COLORS.closed);
 
-// Bottom-left key. Green always; yellow and grey only where such dots are on the map
+// Bottom-left key. Blue always; yellow and grey only where such dots are on the map
 // (grey: the Locations map and venue pages).
 function Legend({ points, highlight, defaultLabel }) {
-  // Event dots are green for an event happening today, not for the venue's hours
+  // Event dots are blue for an event happening today, not for the venue's hours
   const [closedLabel, openLabel] =
     defaultLabel === "Event"
       ? ["Event (upcoming)", "Event (today)"]

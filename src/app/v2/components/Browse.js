@@ -13,9 +13,9 @@ import { useStarredIds } from "../lib/stars";
 import { arial, TAB_FILTERS, FURTHER, DATE_PRESETS, inDateRange, isOpenToday, todayLA } from "../lib/format";
 
 const TABS = [
-  { key: "exhibitions", label: "EXHIBITIONS", href: "/v2", title: "v2 | Art Board" },
-  { key: "events", label: "EVENTS", href: "/v2/events", title: "v2 Events" },
-  { key: "locations", label: "LOCATIONS", href: "/v2/locations", title: "v2 Locations" },
+  { key: "exhibitions", label: "EXHIBITIONS", href: "/v2", title: "v2 | Art Board", heading: "Bay Area art exhibitions" },
+  { key: "events", label: "EVENTS", href: "/v2/events", title: "v2 Events", heading: "Bay Area art events" },
+  { key: "locations", label: "LOCATIONS", href: "/v2/locations", title: "v2 Locations", heading: "Bay Area art venues" },
 ];
 
 // Per-tab accessors so one view can list exhibitions, events or venues
@@ -23,7 +23,7 @@ const KINDS = {
   exhibitions: {
     county: (i) => i.locationCounty,
     searchText: (i) => [i.Event, i.locationName],
-    // Green only once the show has opened and the venue is open today
+    // Blue (open) only once the show has opened and the venue is open today
     point: (i) => i.locationGeolocation && { name: i.locationName, slug: i.locationSlug, open: i.StartDate <= todayLA() && isOpenToday(i.locationHours), ...i.locationGeolocation },
     empty: "No exhibitions match.",
     Item: ExhibitionItem,
@@ -32,7 +32,7 @@ const KINDS = {
   events: {
     county: (i) => i.locationCounty,
     searchText: (i) => [i.title, i.relatedShow, i.locationName],
-    // Green only for an event happening today
+    // Blue (open) only for an event happening today
     point: (i) => i.locationGeolocation && { name: i.locationName, slug: i.locationSlug, open: i.date === todayLA(), ...i.locationGeolocation },
     empty: "No events match.",
     Item: EventItem,
@@ -106,6 +106,7 @@ export default function Browse({ initialTab, data }) {
 
   const isDesktop = useIsDesktop();
   const { listRef, stickyRef, navRef } = useHideOnScrollDown(isDesktop === false && !mobileMap);
+  const countyRef = useRef(null);
 
   const counties = useMemo(
     () => [...new Set(items.map(kind.county).filter(Boolean))].sort(),
@@ -154,7 +155,7 @@ export default function Browse({ initialTab, data }) {
       if (!p?.name) continue;
       const v = byVenue.get(p.name) ?? { ...p, count: 0 };
       v.count += 1;
-      v.open ||= p.open; // a venue is green if any of its listed shows is on view (or events on) today
+      v.open ||= p.open; // a venue is blue (open) if any of its listed shows is on view (or events on) today
       byVenue.set(p.name, v);
     }
     return [...byVenue.values()];
@@ -184,7 +185,8 @@ export default function Browse({ initialTab, data }) {
       setMapTarget({ ...point, at: Date.now() }); // `at` re-triggers the fly for the same venue
       if (!isDesktop) {
         setMobileMap(true);
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
       }
     },
     [isDesktop]
@@ -221,9 +223,10 @@ export default function Browse({ initialTab, data }) {
     <label className="absolute left-[9px] top-[9px] z-[1000]">
       <span className="sr-only">County</span>
       <select
+        ref={countyRef}
         value={county}
         onChange={(e) => setCounty(e.target.value)}
-        className={`${arial} h-[38px] w-[240px] cursor-pointer appearance-none rounded-[10px] bg-white px-[28px] text-center text-[16px] uppercase focus:outline-none lg:w-[197px] lg:text-[12px]`}
+        className={`${arial} h-[38px] w-[240px] cursor-pointer appearance-none rounded-[10px] bg-white px-[28px] text-center text-[16px] uppercase lg:w-[197px] lg:text-[12px]`}
       >
         <option value="">SELECT A COUNTY</option>
         {counties.map((c) => (
@@ -258,12 +261,19 @@ export default function Browse({ initialTab, data }) {
 
   return (
       <div className="flex w-full min-w-0 flex-1 flex-col gap-[13px] lg:h-full">
+        {/* Here rather than in each page, so it changes with the tab (tab clicks don't load a new page) */}
+        <h1 className="sr-only">{TABS.find((t) => t.key === tab).heading}</h1>
+        {/* Says the new count when search or a filter changes the list. Always in the page:
+            a live region only announces changes made after it appears. */}
+        <p role="status" className="sr-only">
+          {visible.length} {NOUNS[tab][visible.length === 1 ? 0 : 1]}
+        </p>
         {/* Phones: this block sticks to the top of the screen. Scrolling down slides the nav rows
             away, leaving the active filters pinned; any scroll up brings them back. */}
         <div
           ref={stickyRef}
           style={{ transitionTimingFunction: "cubic-bezier(0.2, 0.8, 0.2, 1)" }}
-          className="sticky top-0 z-[1001] -mx-2 -mt-[12px] flex flex-col bg-white px-2 transition-transform duration-[450ms] will-change-transform lg:static lg:z-auto lg:mx-0 lg:mt-0 lg:px-0 lg:transition-none lg:will-change-auto"
+          className="sticky top-0 z-[1001] -mx-2 -mt-[12px] flex flex-col bg-white px-2 transition-transform duration-[450ms] will-change-transform motion-reduce:transition-none lg:static lg:z-auto lg:mx-0 lg:mt-0 lg:px-0 lg:transition-none lg:will-change-auto"
         >
         <div ref={navRef} className="flex flex-col gap-[13px] pb-[13px] pt-[12px] lg:pt-0">
         {/* Tabs */}
@@ -295,10 +305,19 @@ export default function Browse({ initialTab, data }) {
         <DashedRule />
 
         {/* Desktop: search box, filters, calendar */}
-        <div className="hidden items-center justify-between gap-[24px] lg:flex lg:pr-[13px]">
+        <div className="relative hidden items-center justify-between gap-[24px] lg:flex lg:pr-[13px]">
           <SearchBox query={query} setQuery={setQuery} />
           <FiltersButton open={panel === "filters"} onClick={() => togglePanel("filters")} />
           <CalendarButton {...calendarProps} />
+          {/* The county picker sits over the map, which comes after the whole list in Tab
+              order. Shown only when tabbed to, this goes straight to it. */}
+          <button
+            type="button"
+            onClick={() => countyRef.current?.focus()}
+            className={`${arial} sr-only focus:not-sr-only focus:absolute focus:right-[13px] focus:top-full focus:z-10 focus:mt-[4px] focus:rounded-[10px] focus:bg-black focus:px-[12px] focus:py-[8px] focus:text-[12px] focus:text-white`}
+          >
+            SKIP TO COUNTY MAP
+          </button>
         </div>
 
         {/* Mobile: filters, search, calendar, map/list toggle */}
@@ -489,8 +508,17 @@ function useHideOnScrollDown(enabled) {
       hidden = h;
       apply();
     };
-    const ro = new ResizeObserver(() => hidden && apply());
+    // Keep focused items clear of the sticky block: the browser scrolls a newly focused
+    // element below this much of the top of the screen (WCAG 2.4.11)
+    const root = document.documentElement;
+    const pad = () => (root.style.scrollPaddingTop = `${block.offsetHeight}px`);
+    pad();
+    const ro = new ResizeObserver(() => {
+      if (hidden) apply();
+      pad();
+    });
     ro.observe(nav);
+    ro.observe(block);
 
     // Only hide once the first card has scrolled up to the top of the screen
     const pastFirstCard = () => listRef.current.getBoundingClientRect().top <= 0;
@@ -525,6 +553,7 @@ function useHideOnScrollDown(enabled) {
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("scroll", onScroll);
       block.style.transform = "";
+      root.style.scrollPaddingTop = "";
     };
   }, [enabled]);
 
@@ -549,7 +578,7 @@ function ActiveChips({ chips, onClear, count, tab }) {
   const [one, many] = NOUNS[tab];
   return (
     <div className="flex items-start gap-[12px] lg:pr-[13px]">
-      <p className={`${arial} flex h-[30px] shrink-0 items-center text-[12px] uppercase`} aria-live="polite">
+      <p className={`${arial} flex h-[30px] shrink-0 items-center text-[12px] uppercase`}>
         {count} {count === 1 ? one : many}
       </p>
       <ul className="flex min-w-0 flex-1 flex-wrap gap-[6px]" aria-label="Active filters">
@@ -615,7 +644,8 @@ function PaneShell({ label, count, onClose, onReset, children }) {
 }
 
 // 16px text below desktop: iPhones zoom the page into any field with smaller text when
-// it's tapped.
+// it's tapped. The border is #8a8a8a (3.4:1), clearing the 3:1 contrast a field's
+// outline needs (WCAG 1.4.11); the #b9b9b9 of the dashed lines is about 2:1.
 // onSubmitOnly (phones): the search applies when the keyboard's Search key is tapped,
 // which also closes the keyboard, rather than on every keystroke. The keyboard covers
 // most of the list while typing anyway, and redrawing it per letter made typing lag on
@@ -639,7 +669,7 @@ function SearchBox({ query, setQuery, autoFocus, onSubmitOnly }) {
         if (onSubmitOnly) setQuery(draft);
         e.currentTarget.querySelector("input")?.blur(); // closes the phone keyboard
       }}
-      className="relative flex h-[30px] w-full items-center rounded-[10px] border border-[#b9b9b9] lg:min-w-0 lg:flex-1"
+      className="relative flex h-[30px] w-full items-center rounded-[10px] border border-[#8a8a8a] lg:min-w-0 lg:flex-1"
     >
       <img src="/v2/icons/search.svg" alt="" width={13} height={14} className="absolute left-[9px]" />
       <label className="contents">
@@ -655,7 +685,7 @@ function SearchBox({ query, setQuery, autoFocus, onSubmitOnly }) {
             if (!e.target.value) setQuery("");
           }}
           placeholder="SEARCH"
-          className={`${arial} h-full w-full rounded-[10px] bg-transparent pl-[26px] pr-3 text-[16px] placeholder:text-[#6b6b6b] focus:outline-none lg:text-[12px]`}
+          className={`${arial} h-full w-full rounded-[10px] bg-transparent pl-[26px] pr-3 text-[16px] placeholder:text-[#6b6b6b] lg:text-[12px]`}
         />
       </label>
     </form>

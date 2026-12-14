@@ -38,7 +38,10 @@ const Z = { region: 8, venue: 14, max: 18 };
 // How long each move takes (ms). Kept unhurried so you can follow where the map goes.
 const DURATION = { venue: 1600, region: 1100, county: 1300, target: 1100 };
 
-const COLORS = { open: "#57AF41", closed: "#EDCF25", inactive: "#D4D4D4", highlight: "#E020F0" };
+// Open today is ocean blue, closed today yellow: 3.4:1 apart in lightness, so the
+// difference shows without colour vision (WCAG 1.4.1). Blue and yellow are also the
+// pair most colour-blind people can still tell apart.
+const COLORS = { open: "#0072B2", closed: "#EDCF25", inactive: "#D4D4D4", highlight: "#E020F0" };
 const dot = (p) => (p.inactive ? COLORS.inactive : p.open ? COLORS.open : COLORS.closed);
 
 // Register the pmtiles:// protocol once per page
@@ -69,7 +72,7 @@ function basemapStyle() {
 }
 
 // One GeoJSON feature per venue. `rank` orders the dots: grey at the bottom, then yellow,
-// then green (so today's few aren't buried in a cluster), the "View in Map" target and
+// then blue (so today's few aren't buried in a cluster), the "View in Map" target and
 // the page's own venue on top.
 function toGeoJSON(points, target, highlight) {
   return {
@@ -97,7 +100,7 @@ function toGeoJSON(points, target, highlight) {
 }
 
 function Legend({ points, highlight, defaultLabel }) {
-  // Event dots are green for an event happening today, not for the venue's hours
+  // Event dots are blue for an event happening today, not for the venue's hours
   const [closedLabel, openLabel] =
     defaultLabel === "Event"
       ? ["Event (upcoming)", "Event (today)"]
@@ -150,6 +153,9 @@ export default function VenueMapGL({ points, county = "", focus = null, target =
       pitchWithRotate: false,
     });
     map.touchZoomRotate.disableRotation();
+    // The canvas takes keyboard focus (arrows pan, + and - zoom); say so, and that the
+    // list has the same venues for anyone who can't use the map
+    map.getCanvas().setAttribute("aria-label", "Map of the venues listed. Arrow keys pan, plus and minus zoom. Every venue here is also in the list.");
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
     mapRef.current = map;
 

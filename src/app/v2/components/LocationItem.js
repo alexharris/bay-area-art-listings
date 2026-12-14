@@ -13,13 +13,14 @@ export default function LocationItem({ item, onViewInMap }) {
         url={item.url}
         hours={item.hours}
         gap="gap-[3px]"
+        heading
       />
       {/* How many exhibitions and events are listed here; none, no badge */}
       {(item.exhibitionCount > 0 || item.eventCount > 0 || onViewInMap) && (
         <div className="flex flex-wrap items-center gap-[10px]">
-          {item.exhibitionCount > 0 && <CountBadge count={item.exhibitionCount} noun="Exhibition" href={href} />}
-          {item.eventCount > 0 && <CountBadge count={item.eventCount} noun="Event" href={href} />}
-          {onViewInMap && <ViewInMapButton onClick={onViewInMap} />}
+          {item.exhibitionCount > 0 && <CountBadge count={item.exhibitionCount} noun="Exhibition" href={href} name={item.name} />}
+          {item.eventCount > 0 && <CountBadge count={item.eventCount} noun="Event" href={href} name={item.name} />}
+          {onViewInMap && <ViewInMapButton onClick={onViewInMap} name={item.name} />}
         </div>
       )}
     </div>

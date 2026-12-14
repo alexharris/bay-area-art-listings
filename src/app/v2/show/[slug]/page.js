@@ -100,7 +100,7 @@ export default async function V2ShowPage({ params }) {
             <h1 className="mb-[6px] text-[24px] font-bold leading-[1.2]">
               <TitleWithLink title={show.Event} url={show.url} />
             </h1>
-            <AddToCalendar options={exhibitionOptions(show)} className="self-start leading-[1.2]">
+            <AddToCalendar options={exhibitionOptions(show)} name={show.Event} className="self-start leading-[1.2]">
               {dateRange(show.StartDate, show.EndDate)}
             </AddToCalendar>
             {show.locationName && (
@@ -130,7 +130,7 @@ export default async function V2ShowPage({ params }) {
         <section className="mt-[32px] flex flex-col gap-[13px]">
           <SectionHeading>Events</SectionHeading>
           {show.events.map((e) => (
-            <EventItem key={e._id} item={e} />
+            <EventItem key={e._id} item={e} headingLevel={3} />
           ))}
         </section>
       )}
