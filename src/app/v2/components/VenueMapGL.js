@@ -113,7 +113,6 @@ function toGeoJSON(points, target, highlight) {
         properties: {
           name: p.name,
           slug: p.slug ?? "",
-          label: p.count ? `${p.name} · ${p.count}` : p.name,
           color: isHighlight ? COLORS.highlight : dot(p),
           // 1px dark grey border on every dot; the "View in Map" target gets a 2px black one
           stroke: isTarget && !isHighlight ? "#000" : "#555",
@@ -223,7 +222,7 @@ export default function VenueMapGL({ points, county = "", focus = null, target =
       map.on("mousemove", "venue-dots", (e) => {
         map.getCanvas().style.cursor = "pointer";
         const f = e.features[0];
-        hoverTip.current.setLngLat(f.geometry.coordinates).setText(f.properties.label).addTo(map);
+        hoverTip.current.setLngLat(f.geometry.coordinates).setText(f.properties.name).addTo(map);
       });
       map.on("mouseleave", "venue-dots", () => {
         map.getCanvas().style.cursor = "";

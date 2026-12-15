@@ -112,7 +112,7 @@ function StackInactiveBelow({ points, markers, highlight }) {
   return null;
 }
 
-// points: [{ name, slug, lat, lng, count?, open?, inactive? }]
+// points: [{ name, slug, lat, lng, open?, inactive? }]
 // highlight: name of a venue to draw in purple (detail pages)
 export default function VenueMapClient({ points, county = "", focus = null, target = null, highlight = null, defaultLabel = "Location" }) {
   // The "View in Map" venue is marked like a detail page's own venue: large, purple and
@@ -163,7 +163,6 @@ export default function VenueMapClient({ points, county = "", focus = null, targ
         >
           <Tooltip direction="top" offset={[0, target?.name === p.name || highlight === p.name ? -26 : -18]}>
             {p.name}
-            {p.count ? ` · ${p.count}` : ""}
           </Tooltip>
         </CircleMarker>
       ))}

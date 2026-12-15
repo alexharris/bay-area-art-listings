@@ -155,8 +155,7 @@ export default function Browse({ initialTab, data }) {
     for (const i of visible) {
       const p = kind.point(i);
       if (!p?.name) continue;
-      const v = byVenue.get(p.name) ?? { ...p, count: 0 };
-      v.count += 1;
+      const v = byVenue.get(p.name) ?? { ...p };
       v.open ||= p.open; // a venue is blue (open) if any of its listed shows is on view (or events on) today
       byVenue.set(p.name, v);
     }
