@@ -73,8 +73,26 @@ function basemapStyle() {
         // and the layers for data cut from the map file (see the top of this file), which
         // would only be set up to draw nothing
         !UNUSED.has(l["source-layer"])
-    ),
+    ).map(holdBack),
   };
+}
+
+// Show detail as you zoom in, like furthertriennial.org: at the whole-region view only
+// land, water, highways and major roads are drawn, and no names, which are the costliest
+// things to draw. Each entry is the zoom a layer starts at (a layer's own later start wins).
+const FROM_ZOOM = [
+  [/^roads_labels_/, 11],
+  [/^(places_|water_label_|water_waterway_label|earth_label_)/, 11],
+  [/^roads_(tunnels_|bridges_)/, 12],
+  [/^roads_(runway|taxiway|pier|rail)$/, 12],
+  [/^roads_(link|minor)/, 12],
+  [/^roads_other/, 13],
+];
+function holdBack(l) {
+  const from = FROM_ZOOM.find(([re]) => re.test(l.id))?.[1];
+  // Bridged highways stay: they're part of the highway lines at every zoom
+  if (from == null || l.id === "roads_bridges_highway") return l;
+  return { ...l, minzoom: Math.max(l.minzoom ?? 0, from) };
 }
 
 // Data cut from bay-area.pmtiles; "buildings" also carries the address labels
