@@ -181,18 +181,19 @@ export default function Browse({ initialTab, data }) {
     label: hasDates ? dateLabel : null,
   };
 
-  // Stable, so the memoized list below doesn't redraw for it
-  const viewInMap = useCallback(
-    (point) => {
-      setMapTarget({ ...point, at: Date.now() }); // `at` re-triggers the fly for the same venue
-      if (!isDesktop) {
-        setMobileMap(true);
-        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
-      }
-    },
-    [isDesktop]
-  );
+  // Stable, so the memoized list below doesn't redraw for it. isDesktop is read through a
+  // ref: it starts null and is set just after hydration, and as a dependency that change
+  // re-rendered every card in the list right after the page loaded.
+  const isDesktopRef = useRef(isDesktop);
+  isDesktopRef.current = isDesktop;
+  const viewInMap = useCallback((point) => {
+    setMapTarget({ ...point, at: Date.now() }); // `at` re-triggers the fly for the same venue
+    if (!isDesktopRef.current) {
+      setMobileMap(true);
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+    }
+  }, []);
 
   const toggleFilter = (key) =>
     setActive((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
