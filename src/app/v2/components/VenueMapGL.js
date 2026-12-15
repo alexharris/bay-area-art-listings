@@ -65,11 +65,20 @@ function basemapStyle() {
           '<a href="https://protomaps.com">Protomaps</a> © <a href="https://openstreetmap.org">OpenStreetMap</a>',
       },
     },
-    // The basemap's own points of interest and road arrows need an icon sprite; our
-    // venue dots are the points of interest here, so leave those layers out
-    layers: layers("protomaps", namedFlavor("light"), { lang: "en" }).filter((l) => !l.layout?.["icon-image"]),
+    layers: layers("protomaps", namedFlavor("light"), { lang: "en" }).filter(
+      (l) =>
+        // The basemap's own points of interest and road arrows need an icon sprite; our
+        // venue dots are the points of interest here, so leave those layers out
+        !l.layout?.["icon-image"] &&
+        // and the layers for data cut from the map file (see the top of this file), which
+        // would only be set up to draw nothing
+        !UNUSED.has(l["source-layer"])
+    ),
   };
 }
+
+// Data cut from bay-area.pmtiles; "buildings" also carries the address labels
+const UNUSED = new Set(["buildings", "landuse", "landcover"]);
 
 // One GeoJSON feature per venue. `rank` orders the dots: grey at the bottom, then yellow,
 // then blue (so today's few aren't buried in a cluster), the "View in Map" target and
