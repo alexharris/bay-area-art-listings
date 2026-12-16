@@ -219,16 +219,23 @@ export default function Browse({ initialTab, data }) {
     setDate("anytime", null);
   };
 
-  // County picker, drawn over the map's top-left corner. 16px text below desktop, as with
-  // the search box: iPhones zoom the page into any field with smaller text when tapped.
+  // From the Filters panel. On phones the map is rebuilt when the panel closes, and would
+  // fly back to the last "View in Map" venue instead of the county, so forget that venue.
+  const setPanelCounty = (c) => {
+    setCounty(c);
+    if (isDesktop === false) setMapTarget(null);
+  };
+
+  // County picker, drawn over the map's top-left corner. Desktop only: phones pick a
+  // county in the Filters panel.
   const countyPicker = (
-    <label className="absolute left-[9px] top-[9px] z-[1000]">
+    <label className="absolute left-[9px] top-[9px] z-[1000] hidden lg:block">
       <span className="sr-only">County</span>
       <select
         ref={countyRef}
         value={county}
         onChange={(e) => setCounty(e.target.value)}
-        className={`${arial} h-[38px] w-[240px] cursor-pointer appearance-none rounded-[10px] bg-white px-[28px] text-center text-[16px] uppercase lg:w-[197px] lg:text-[12px]`}
+        className={`${arial} h-[38px] w-[197px] cursor-pointer appearance-none rounded-[10px] bg-white px-[28px] text-center text-[12px] uppercase`}
       >
         <option value="">SELECT A COUNTY</option>
         {counties.map((c) => (
@@ -340,7 +347,10 @@ export default function Browse({ initialTab, data }) {
             </div>
             <button
               type="button"
-              onClick={() => setMobileMap((m) => !m)}
+              onClick={() => {
+                setPanel(null);
+                setMobileMap((m) => !m);
+              }}
               className={`${arial} h-[30px] w-[94px] rounded-[10px] bg-[#f5f5f5] text-[12px]`}
             >
               {mobileMap ? "List View" : "Map View"}
@@ -360,23 +370,25 @@ export default function Browse({ initialTab, data }) {
         <DashedRule />
         </div>
 
-        {/* Desktop: the layout's map. Phones: inline here, when toggled to Map View. */}
+        {/* Desktop: the layout's map. Phones: inline here, when toggled to Map View;
+            an open panel takes the map's place, and closing it brings the map back. */}
         <MapView
           points={points}
           county={county}
           target={mapTarget}
           defaultLabel={{ exhibitions: "Exhibition", events: "Event", locations: "Location" }[tab]}
-          mobile={mobileMap}
+          mobile={mobileMap && !panel}
           className="mb-6 min-h-[400px] flex-1"
         >
           {countyPicker}
         </MapView>
 
-        <div ref={listRef} className={`${mobileMap ? "hidden lg:flex" : "flex"} min-h-0 flex-1 flex-col lg:overflow-y-auto lg:pr-[13px]`}>
+        <div ref={listRef} className={`${mobileMap && !panel ? "hidden lg:flex" : "flex"} min-h-0 flex-1 flex-col lg:overflow-y-auto lg:pr-[13px]`}>
           {panel === "calendar" && hasDates ? (
             <PaneShell
               label="Close calendar"
               count={visible.length}
+              toMap={mobileMap && isDesktop === false}
               onClose={() => setPanel(null)}
               onReset={datePreset !== "anytime" ? () => setDate("anytime", null) : null}
             >
@@ -386,11 +398,12 @@ export default function Browse({ initialTab, data }) {
             <PaneShell
               label="Close filters"
               count={visible.length}
+              toMap={mobileMap && isDesktop === false}
               onClose={() => setPanel(null)}
               onReset={
                 county || active.length
                   ? () => {
-                      setCounty("");
+                      setPanelCounty("");
                       setActive([]);
                     }
                   : null
@@ -401,7 +414,7 @@ export default function Browse({ initialTab, data }) {
                 base={base}
                 counties={counties}
                 county={county}
-                setCounty={setCounty}
+                setCounty={setPanelCounty}
                 active={active}
                 toggle={toggleFilter}
                 ctx={filterCtx}
@@ -614,8 +627,9 @@ function ActiveChips({ chips, onClear, count, tab }) {
 
 // Frame for the FILTERS and CALENDAR panes: an X to close, a clear button for this pane's
 // choices, and a button to go back to the list. Choices apply as they're made, so the
-// X and View Listings both just close the pane. onReset is null when there's nothing to clear.
-function PaneShell({ label, count, onClose, onReset, children }) {
+// X and View Listings both just close the pane (toMap: back to the phone map it was opened
+// from, so the button says View Map). onReset is null when there's nothing to clear.
+function PaneShell({ label, count, toMap, onClose, onReset, children }) {
   return (
     <div className="relative flex flex-col pb-6">
       <button
@@ -643,7 +657,7 @@ function PaneShell({ label, count, onClose, onReset, children }) {
           onClick={onClose}
           className={`${arial} h-[43px] flex-1 rounded-[10px] bg-black text-[12px] uppercase text-white hover:bg-[#333]`}
         >
-          View Listings ({count})
+          {toMap ? "View Map" : "View Listings"} ({count})
         </button>
       </div>
     </div>
