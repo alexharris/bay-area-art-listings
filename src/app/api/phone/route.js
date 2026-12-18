@@ -44,10 +44,17 @@ function askForZip(tries) {
 // is offered again after silence or a wrong key.
 const AFTER_MORE_PROMPT = "Press 2 for another show, 3 to hear the show's details again, or star for a new zip code.";
 
-function menu(zip, i, tries = 0, afterMore = false) {
+// The menu, listening for a key while `spoken` (the show or its description) and then the
+// prompt play. Anything inside the Gather can be interrupted, so callers who know the keys
+// can press 2 to skip a show, or 1 for its description, without waiting for the prompt.
+function menu(zip, i, { tries = 0, afterMore = false, spoken = [] } = {}) {
   const m = afterMore ? { m: 1 } : {};
   return [
-    gather({ numDigits: 1, timeout: 6, action: url({ step: "menu", zip, i, ...m }) }, say(afterMore ? AFTER_MORE_PROMPT : MENU_PROMPT)),
+    gather(
+      { numDigits: 1, timeout: 6, action: url({ step: "menu", zip, i, ...m }) },
+      ...spoken,
+      say(afterMore ? AFTER_MORE_PROMPT : MENU_PROMPT)
+    ),
     redirect(url({ step: "menu", zip, i, ...m, t: tries + 1 })),
   ];
 }
@@ -83,7 +90,7 @@ async function showStep({ zip, i, callSid, lead = "", more = false }) {
     const text = description
       ? `More about ${spokenTitle(item.title)}. ${description}`
       : "Sorry, we don't have any more about this show.";
-    return twiml(say(text), pause(1), ...menu(zip, index, 0, true));
+    return twiml(...menu(zip, index, { afterMore: true, spoken: [say(text), pause(1)] }));
   }
 
   if (i >= count) intro += "That's every show we have. Starting again from the top. ";
@@ -96,7 +103,7 @@ async function showStep({ zip, i, callSid, lead = "", more = false }) {
   }
 
   const text = describeShow(playlist.items[index], { when: playlist.when, day: playlist.day, nowMinutes: now.minutes });
-  return twiml(say(intro + text), pause(1), ...menu(zip, index));
+  return twiml(...menu(zip, index, { spoken: [say(intro + text), pause(1)] }));
 }
 
 async function handle(request) {
@@ -130,7 +137,8 @@ async function handle(request) {
     // No key, or a key we don't use: offer the menu again, then say goodbye
     if (tries >= 2) return twiml(...GOODBYE);
     const afterMore = query.get("m") === "1";
-    return twiml(...(digits ? [say("Sorry, that's not an option.")] : []), ...menu(zip, i, tries, afterMore));
+    const sorry = digits ? [say("Sorry, that's not an option.")] : [];
+    return twiml(...menu(zip, i, { tries, afterMore, spoken: sorry }));
   }
 
   return askForZip(Math.min(tries, 2));
