@@ -1,7 +1,8 @@
-// Picks the order a caller hears shows in. The caller's own zip comes first, then venues
-// further out, so a zip with nothing open still gets nearby shows. Order is shuffled with a
-// seed from the call, so pressing 1 never repeats a show during one call but different
-// calls hear different shows.
+// Picks the order a caller hears shows in: nearby venues first, then venues further out, so
+// a zip with nothing open still gets nearby shows. Venues are shuffled in groups of the
+// nearest seven, so a call doesn't always start with the single closest venue. The shuffle
+// is seeded from the call, so pressing 2 never repeats a show during one call, but every
+// call, even from the same caller on the same day, hears a different order.
 import { addDays, dayName, nextOpening } from "./hours.js";
 
 // Small seeded random number generator (mulberry32 seeded by a string hash)
@@ -55,10 +56,11 @@ export function zipCenter(zip, shows, zipCounties) {
   return inCounty.length ? average(inCounty.map((s) => s.geo)) : null;
 }
 
-// Distance bands, in miles: venues are shuffled within a band, so the nearest venue isn't
-// always first, but a caller in Oakland hears Oakland before San Jose
-const BANDS = [2, 5, 10, 20, 40, Infinity];
-const band = (miles) => BANDS.findIndex((limit) => miles < limit);
+// Venues sorted by distance are shuffled in groups this size: the first show comes from one
+// of the 7 nearest venues, the next six from the rest of those 7, then the next 7, and so on.
+// Big enough for variety between calls, small enough that a caller in Oakland still hears
+// Oakland before San Jose.
+export const SHUFFLE_GROUP = 7;
 
 // Shows open on `day` (YYYY-MM-DD) from `fromMinutes`, each with the hours to announce
 function openOn(shows, day, fromMinutes) {
@@ -109,10 +111,17 @@ export function buildPlaylist(shows, { zip, center, now, seed }) {
     return { shows: shuffle(venueShows, random), miles, inZip: Boolean(zip) && first.zip === zip };
   });
 
+  // Shuffle first, so venues tied on distance (all those in the caller's zip count as
+  // nearest) land in random order, then sort by distance and shuffle each group of 7
   order = shuffle(order, random);
   if (center) {
-    const rank = (v) => (v.inZip ? -1 : v.miles == null ? BANDS.length : band(v.miles));
-    order.sort((a, b) => rank(a) - rank(b));
+    const distance = (v) => (v.inZip ? 0 : v.miles ?? Infinity);
+    order.sort((a, b) => distance(a) - distance(b));
+    const groups = [];
+    for (let g = 0; g < order.length; g += SHUFFLE_GROUP) {
+      groups.push(...shuffle(order.slice(g, g + SHUFFLE_GROUP), random));
+    }
+    order = groups;
   }
 
   // One show from each venue in turn, then the venues' second shows, and so on
