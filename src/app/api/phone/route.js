@@ -39,10 +39,16 @@ function askForZip(tries) {
   );
 }
 
-function menu(zip, i, tries = 0) {
+// After a description, "hear more" would just repeat it, so the prompt leaves it out. The
+// keys mean the same thing either way; m=1 in the URL keeps the shorter prompt if the menu
+// is offered again after silence or a wrong key.
+const AFTER_MORE_PROMPT = "Press 2 for another show, 3 to hear the show's details again, or star for a new zip code.";
+
+function menu(zip, i, tries = 0, afterMore = false) {
+  const m = afterMore ? { m: 1 } : {};
   return [
-    gather({ numDigits: 1, timeout: 6, action: url({ step: "menu", zip, i }) }, say(MENU_PROMPT)),
-    redirect(url({ step: "menu", zip, i, t: tries + 1 })),
+    gather({ numDigits: 1, timeout: 6, action: url({ step: "menu", zip, i, ...m }) }, say(afterMore ? AFTER_MORE_PROMPT : MENU_PROMPT)),
+    redirect(url({ step: "menu", zip, i, ...m, t: tries + 1 })),
   ];
 }
 
@@ -77,7 +83,7 @@ async function showStep({ zip, i, callSid, lead = "", more = false }) {
     const text = description
       ? `More about ${spokenTitle(item.title)}. ${description}`
       : "Sorry, we don't have any more about this show.";
-    return twiml(say(text), pause(1), ...menu(zip, index));
+    return twiml(say(text), pause(1), ...menu(zip, index, 0, true));
   }
 
   if (i >= count) intro += "That's every show we have. Starting again from the top. ";
@@ -123,7 +129,8 @@ async function handle(request) {
     if (digits === "*") return askForZip(1);
     // No key, or a key we don't use: offer the menu again, then say goodbye
     if (tries >= 2) return twiml(...GOODBYE);
-    return twiml(...(digits ? [say("Sorry, that's not an option.")] : []), ...menu(zip, i, tries));
+    const afterMore = query.get("m") === "1";
+    return twiml(...(digits ? [say("Sorry, that's not an option.")] : []), ...menu(zip, i, tries, afterMore));
   }
 
   return askForZip(Math.min(tries, 2));
