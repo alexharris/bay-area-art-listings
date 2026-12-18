@@ -1,0 +1,129 @@
+// The phone art line. Twilio calls this when someone dials the number, and again after each
+// keypress. Callers enter a zip code (or star for anywhere) and hear one open show at a time:
+// 1 for another, 2 to repeat, star for a new zip.
+//
+// No state is stored: each step's zip and position travel in the action URLs, and the show
+// order is rebuilt from a seed made from Twilio's CallSid, so it stays the same within a call.
+// Setup notes: docs/phone-line.md
+import { AsyncLocalStorage } from "node:async_hooks";
+import { getPhoneShows, ZIP_COUNTIES } from "@/lib/phone/data";
+import { nowPT } from "@/lib/phone/hours";
+import { buildPlaylist, zipCenter } from "@/lib/phone/playlist";
+import { describeShow, spokenZip } from "@/lib/phone/speech";
+import { gather, hangup, isFromTwilio, pause, redirect, say, twiml } from "@/lib/phone/twilio";
+
+export const dynamic = "force-dynamic";
+
+const PATH = "/api/phone";
+
+// Query parameters carried from the first request into every later step's URL. Vercel
+// preview deployments behind Deployment Protection need ?x-vercel-protection-bypass=<secret>
+// on each request, and Twilio only knows the URLs this route hands it.
+const KEPT_PARAMS = ["x-vercel-protection-bypass"];
+const kept = new AsyncLocalStorage();
+const url = (params) => `${PATH}?${new URLSearchParams({ ...params, ...kept.getStore() })}`;
+
+const GOODBYE = [say("Thanks for calling the Bay Area art line. Goodbye."), hangup()];
+const MENU_PROMPT = "Press 1 for another show, 2 to hear that again, or star for a new zip code.";
+
+function askForZip(tries) {
+  const prompt =
+    tries === 0
+      ? "Welcome to the Bay Area art line. Enter your five-digit zip code to hear an art show near you, or press star for anywhere in the Bay Area."
+      : "Enter a five-digit zip code, or press star for anywhere in the Bay Area.";
+  return twiml(
+    gather({ numDigits: 5, timeout: 6, finishOnKey: "#", action: url({ step: "zip" }) }, say(prompt)),
+    // Reached only if the caller entered nothing
+    ...(tries < 2 ? [say("Sorry, I didn't get that."), redirect(url({ step: "start", t: tries + 1 }))] : GOODBYE)
+  );
+}
+
+function menu(zip, i, tries = 0) {
+  return [
+    gather({ numDigits: 1, timeout: 6, action: url({ step: "menu", zip, i }) }, say(MENU_PROMPT)),
+    redirect(url({ step: "menu", zip, i, t: tries + 1 })),
+  ];
+}
+
+async function showStep({ zip, i, callSid, lead = "" }) {
+  const shows = await getPhoneShows();
+  const now = nowPT();
+  let center = zip === "any" ? null : zipCenter(zip, shows, ZIP_COUNTIES);
+  let intro = lead;
+  if (zip !== "any" && !center) {
+    // Said in place of the usual "Here's a show..." intro below
+    intro += "That zip code is outside our area, so here's a show from anywhere in the Bay Area. ";
+    lead = intro;
+    zip = "any";
+  }
+
+  const playlist = buildPlaylist(shows, {
+    zip: zip === "any" ? null : zip,
+    center,
+    now,
+    seed: `${callSid}:${zip}:${now.ymd}`,
+  });
+  if (!playlist.items.length) {
+    return twiml(say(`${intro}Sorry, we don't have any shows open today or tomorrow.`), ...GOODBYE);
+  }
+
+  const count = playlist.items.length;
+  if (i >= count) intro += "That's every show we have. Starting again from the top. ";
+  const index = i % count;
+  if (i === 0 && !lead) {
+    const near = zip === "any" ? "in the Bay Area" : `near ${spokenZip(zip)}`;
+    intro +=
+      playlist.when === "today"
+        ? `Here's a show open today ${near}. `
+        : `Galleries have closed for the day, so here's a show open tomorrow ${near}. `;
+  }
+
+  const text = describeShow(playlist.items[index], { when: playlist.when, day: playlist.day, nowMinutes: now.minutes });
+  return twiml(say(intro + text), pause(1), ...menu(zip, index));
+}
+
+async function handle(request) {
+  const params = Object.fromEntries((await request.formData()).entries());
+
+  // Only Twilio may call this: it costs money per call and reads out our data
+  const token = process.env.TWILIO_AUTH_TOKEN;
+  if (token ? !isFromTwilio(request, params, token) : process.env.NODE_ENV === "production") {
+    return new Response("Forbidden", { status: 403 });
+  }
+
+  const query = new URL(request.url).searchParams;
+  const step = query.get("step") ?? "start";
+  const tries = Number(query.get("t") ?? 0);
+  const zip = query.get("zip");
+  const i = Number(query.get("i") ?? 0);
+  const digits = params.Digits ?? "";
+  const callSid = params.CallSid ?? "test";
+
+  if (step === "zip") {
+    if (digits.includes("*")) return showStep({ zip: "any", i: 0, callSid });
+    if (/^\d{5}$/.test(digits)) return showStep({ zip: digits, i: 0, callSid });
+    return twiml(say("Sorry, that didn't look like a zip code."), redirect(url({ step: "start", t: 1 })));
+  }
+
+  if (step === "menu" && zip) {
+    if (digits === "1") return showStep({ zip, i: i + 1, callSid });
+    if (digits === "2") return showStep({ zip, i, callSid, lead: "Again. " });
+    if (digits === "*") return askForZip(1);
+    // No key, or a key we don't use: offer the menu again, then say goodbye
+    if (tries >= 2) return twiml(...GOODBYE);
+    return twiml(...(digits ? [say("Sorry, that's not an option.")] : []), ...menu(zip, i, tries));
+  }
+
+  return askForZip(Math.min(tries, 2));
+}
+
+export async function POST(request) {
+  const query = new URL(request.url).searchParams;
+  const keep = Object.fromEntries(KEPT_PARAMS.filter((k) => query.has(k)).map((k) => [k, query.get(k)]));
+  try {
+    return await kept.run(keep, () => handle(request));
+  } catch (error) {
+    console.error("Phone line failed:", error);
+    return twiml(say("Sorry, the art line is having trouble right now. Please try again later."), hangup());
+  }
+}

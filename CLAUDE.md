@@ -48,6 +48,7 @@ Bay Area Art Listings is a Next.js 15 application that displays visual arts exhi
 - `/api/cron/email` - Scheduled email trigger
 - `/api/google-place` - Google Places API proxy
 - `/api/addEmail` - Newsletter signup (Supabase)
+- `/api/phone` - Phone art line, a Twilio voice webhook (logic in `src/lib/phone/`, setup in `docs/phone-line.md`)
 
 ### Key Patterns
 - Dates use Pacific Time (America/Los_Angeles) for display and filtering
