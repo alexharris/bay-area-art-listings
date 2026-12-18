@@ -23,14 +23,14 @@ const KEPT_PARAMS = ["x-vercel-protection-bypass"];
 const kept = new AsyncLocalStorage();
 const url = (params) => `${PATH}?${new URLSearchParams({ ...params, ...kept.getStore() })}`;
 
-const GOODBYE = [say("Thanks for calling the Bay Area art line. Goodbye."), hangup()];
+const GOODBYE = [say("Thanks for calling Art Board. Goodbye."), hangup()];
 const MENU_PROMPT =
   "Press 1 to hear more about this show, 2 for another show, 3 to hear it again, or star for a new zip code.";
 
 function askForZip(tries) {
   const prompt =
     tries === 0
-      ? "Welcome to the Bay Area art line. Enter your five-digit zip code to hear an art show near you, or press star for anywhere in the Bay Area."
+      ? "Welcome to the Art Board phone line. Enter your five-digit zip code to hear an art show near you, or press star for anywhere in the Bay Area."
       : "Enter a five-digit zip code, or press star for anywhere in the Bay Area.";
   return twiml(
     gather({ numDigits: 5, timeout: 6, finishOnKey: "#", action: url({ step: "zip" }) }, say(prompt)),
@@ -136,6 +136,6 @@ export async function POST(request) {
     return await kept.run(keep, () => handle(request));
   } catch (error) {
     console.error("Phone line failed:", error);
-    return twiml(say("Sorry, the art line is having trouble right now. Please try again later."), hangup());
+    return twiml(say("Sorry, Art Board phone line is having trouble right now. Please try again later."), hangup());
   }
 }
