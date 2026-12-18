@@ -1,6 +1,6 @@
 // The phone art line. Twilio calls this when someone dials the number, and again after each
 // keypress. Callers enter a zip code (or star for anywhere) and hear one open show at a time:
-// 1 for another, 2 to repeat, star for a new zip.
+// 1 to hear its description, 2 for another show, 3 to repeat, star for a new zip.
 //
 // No state is stored: each step's zip and position travel in the action URLs, and the show
 // order is rebuilt from a seed made from Twilio's CallSid, so it stays the same within a call.
@@ -9,7 +9,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { getPhoneShows, ZIP_COUNTIES } from "@/lib/phone/data";
 import { nowPT } from "@/lib/phone/hours";
 import { buildPlaylist, zipCenter } from "@/lib/phone/playlist";
-import { describeShow, spokenZip } from "@/lib/phone/speech";
+import { describeShow, spokenDescription, spokenTitle, spokenZip } from "@/lib/phone/speech";
 import { gather, hangup, isFromTwilio, pause, redirect, say, twiml } from "@/lib/phone/twilio";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +24,8 @@ const kept = new AsyncLocalStorage();
 const url = (params) => `${PATH}?${new URLSearchParams({ ...params, ...kept.getStore() })}`;
 
 const GOODBYE = [say("Thanks for calling the Bay Area art line. Goodbye."), hangup()];
-const MENU_PROMPT = "Press 1 for another show, 2 to hear that again, or star for a new zip code.";
+const MENU_PROMPT =
+  "Press 1 to hear more about this show, 2 for another show, 3 to hear it again, or star for a new zip code.";
 
 function askForZip(tries) {
   const prompt =
@@ -45,7 +46,8 @@ function menu(zip, i, tries = 0) {
   ];
 }
 
-async function showStep({ zip, i, callSid, lead = "" }) {
+// Says show number i of the caller's playlist, or with `more`, that show's description
+async function showStep({ zip, i, callSid, lead = "", more = false }) {
   const shows = await getPhoneShows();
   const now = nowPT();
   let center = zip === "any" ? null : zipCenter(zip, shows, ZIP_COUNTIES);
@@ -68,8 +70,17 @@ async function showStep({ zip, i, callSid, lead = "" }) {
   }
 
   const count = playlist.items.length;
-  if (i >= count) intro += "That's every show we have. Starting again from the top. ";
   const index = i % count;
+  if (more) {
+    const item = playlist.items[index];
+    const description = spokenDescription(item.description);
+    const text = description
+      ? `More about ${spokenTitle(item.title)}. ${description}`
+      : "Sorry, we don't have any more about this show.";
+    return twiml(say(text), pause(1), ...menu(zip, index));
+  }
+
+  if (i >= count) intro += "That's every show we have. Starting again from the top. ";
   if (i === 0 && !lead) {
     const near = zip === "any" ? "in the Bay Area" : `near ${spokenZip(zip)}`;
     intro +=
@@ -106,8 +117,9 @@ async function handle(request) {
   }
 
   if (step === "menu" && zip) {
-    if (digits === "1") return showStep({ zip, i: i + 1, callSid });
-    if (digits === "2") return showStep({ zip, i, callSid, lead: "Again. " });
+    if (digits === "1") return showStep({ zip, i, callSid, more: true });
+    if (digits === "2") return showStep({ zip, i: i + 1, callSid });
+    if (digits === "3") return showStep({ zip, i, callSid, lead: "Again. " });
     if (digits === "*") return askForZip(1);
     // No key, or a key we don't use: offer the menu again, then say goodbye
     if (tries >= 2) return twiml(...GOODBYE);

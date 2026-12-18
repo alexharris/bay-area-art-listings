@@ -3,6 +3,7 @@
 import { unstable_cache } from "next/cache";
 import getListings from "@/app/components/getListings";
 import { cityFromAddress } from "@/utils/shared";
+import { extractPortableTextContent } from "@/utils/helpers";
 import zipcodeData from "@/data/bay-area-zipcodes.json";
 
 const zipFromAddress = (address) => address?.match(/\b(9\d{4})\b(?!.*\b9\d{4}\b)/)?.[1] ?? null;
@@ -20,8 +21,12 @@ export const getPhoneShows = unstable_cache(
       zip: zipFromAddress(item.locationAddress),
       geo: item.locationGeolocation?.lat ? { lat: item.locationGeolocation.lat, lng: item.locationGeolocation.lng } : null,
       hours: item.locationHours ?? null,
+      // Read for "hear more about this show". Kept with the rest: they're short, about
+      // 450 characters on average.
+      description: extractPortableTextContent(item.Notes),
     })).filter((show) => show.title && show.venue),
-  ["phone-shows", "1"],
+  // Bump the version when the shape changes, so old cached entries aren't served
+  ["phone-shows", "2"],
   { revalidate: 60 }
 );
 

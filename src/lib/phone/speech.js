@@ -59,6 +59,25 @@ export function spokenStreet(address) {
     .join(" ");
 }
 
+// A show's description, cleaned up for reading aloud: no "+++" preview marker, a space
+// after every sentence (some run together, as in "form.The"), and cut at a sentence end if
+// it's very long, since Twilio won't speak more than about 4,000 characters at once.
+const MAX_DESCRIPTION = 2500;
+export function spokenDescription(text) {
+  let out = (text ?? "")
+    .replace(/\+\+\+/g, " ")
+    .replace(/([.!?])(?=[A-Z])/g, "$1 ")
+    .replace(/&/g, " and ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (out.length > MAX_DESCRIPTION) {
+    const cut = out.slice(0, MAX_DESCRIPTION);
+    const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
+    out = end > 0 ? cut.slice(0, end + 1) : cut;
+  }
+  return out;
+}
+
 function distancePhrase(item) {
   if (item.inZip || item.miles == null) return "";
   if (item.miles < 1) return "Less than a mile away. ";

@@ -1,6 +1,6 @@
 # Phone Art Line
 
-People call a phone number, enter a zip code, and hear one art show open near them. They press **1** for another, **2** to hear it again, or **star** for a new zip code. Pressing star instead of a zip plays shows from anywhere in the Bay Area.
+People call a phone number, enter a zip code, and hear one art show open near them. They press **1** to hear the show's description, **2** for another show, **3** to hear it again, or **star** for a new zip code. Pressing star instead of a zip plays shows from anywhere in the Bay Area.
 
 ## How it works
 
