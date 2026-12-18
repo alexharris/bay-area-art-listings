@@ -75,7 +75,7 @@ async function showStep({ zip, i, callSid, lead = "" }) {
     intro +=
       playlist.when === "today"
         ? `Here's a show open today ${near}. `
-        : `Galleries have closed for the day, so here's a show open tomorrow ${near}. `;
+        : `Nothing ${near} is open the rest of today, so here's a show open tomorrow. `;
   }
 
   const text = describeShow(playlist.items[index], { when: playlist.when, day: playlist.day, nowMinutes: now.minutes });

@@ -70,18 +70,31 @@ function openOn(shows, day, fromMinutes) {
   });
 }
 
+// How close a show open today must be for the caller to hear today's shows. Without one,
+// the call plays tomorrow's: nearby galleries tomorrow beat a show across the Bay tonight.
+export const NEARBY_MILES = 5;
+
 // The caller's playlist. `zip` is a 5-digit string or null for "anywhere"; `center` is
-// zipCenter's answer. Today's shows if any venue is still open for at least half an hour,
-// otherwise tomorrow's. Returns { day, when: "today" | "tomorrow", items }.
+// zipCenter's answer. Today's shows if a venue in the caller's zip or within NEARBY_MILES
+// is still open for at least half an hour (any venue, when there's no zip), otherwise
+// tomorrow's. Today's list still includes farther shows, after the nearby ones.
+// Returns { day, when: "today" | "tomorrow", items }.
 export function buildPlaylist(shows, { zip, center, now, seed }) {
   const random = seededRandom(seed);
+  const isNearby = (show) =>
+    !center || (Boolean(zip) && show.zip === zip) || (show.geo && milesBetween(center, show.geo) <= NEARBY_MILES);
   let when = "today";
   let day = now.ymd;
   let open = openOn(shows, day, now.minutes);
-  if (!open.length) {
-    when = "tomorrow";
-    day = addDays(now.ymd, 1);
-    open = openOn(shows, day, 0);
+  if (!open.some(isNearby)) {
+    const tomorrow = addDays(now.ymd, 1);
+    const openTomorrow = openOn(shows, tomorrow, 0);
+    // If nothing at all is open tomorrow, farther shows tonight are better than nothing
+    if (openTomorrow.length || !open.length) {
+      when = "tomorrow";
+      day = tomorrow;
+      open = openTomorrow;
+    }
   }
 
   // One entry per venue, with its shows shuffled
