@@ -11,7 +11,9 @@ import { arial, eventDate, isOpenToday, weeklyHours } from "../../lib/format";
 import { clip, pageMetadata, venueLd } from "../../lib/seo";
 import JsonLd from "../../components/JsonLd";
 
-export const revalidate = 60;
+// Rebuilt on publish and nightly with the data it's made from (V2_DATA_TAG in lib/data);
+// the day is only a backstop
+export const revalidate = 86400;
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;

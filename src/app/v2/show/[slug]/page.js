@@ -11,7 +11,9 @@ import { arial, dateRange, isOpenToday, todayLA } from "../../lib/format";
 import { clip, exhibitionLd, pageMetadata } from "../../lib/seo";
 import JsonLd from "../../components/JsonLd";
 
-export const revalidate = 60;
+// Rebuilt on publish and nightly with the data it's made from (V2_DATA_TAG in lib/data);
+// the day is only a backstop
+export const revalidate = 86400;
 
 // The title's last word and the off-site arrow are kept together, so the arrow
 // always follows the end of the title, wrapping with it rather than alone.

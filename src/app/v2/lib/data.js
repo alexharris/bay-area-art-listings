@@ -63,9 +63,14 @@ function toLocation(l) {
 
 // The Sanity fetchers bypass Next's fetch cache, so cache their trimmed results here.
 // Every tab and detail page shares these, so moving around the site doesn't re-query.
+// They're refreshed (with every page built from them) when something is published in
+// Sanity and nightly, by revalidating V2_DATA_TAG: see /api/revalidate and
+// /api/cron/rebuild. Each refresh stores new copies of the data and pages (Vercel ISR
+// writes), so they no longer expire every minute; the day is only a backstop.
 // Bump DATA_VERSION whenever a cached function's output changes shape: the cache key
 // doesn't change with the code, so old entries would otherwise keep being served.
-const CACHE = { revalidate: 60 };
+export const V2_DATA_TAG = "v2-data";
+const CACHE = { revalidate: 86400, tags: [V2_DATA_TAG] };
 const DATA_VERSION = "4";
 
 export const getV2Listings = unstable_cache(
@@ -150,7 +155,9 @@ export const getV2VenuePoints = cache(async () => {
 
 export const getV2Locations = unstable_cache(
   async () => {
-    const rows = await client.fetch(
+    // Straight from Sanity, not its CDN, so a refresh just after a venue is published
+    // sees the change
+    const rows = await client.withConfig({ useCdn: false }).fetch(
       `*[_type == "location" && defined(Name) && hideFromSite != true] | order(Name asc) {
         _id, Name, Address, Url, Hours, county, Geolocation
       }`
