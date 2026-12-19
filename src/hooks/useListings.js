@@ -15,7 +15,7 @@ export function useListings(fallbackData) {
         getListings,
         {
             fallbackData,                  // Server-rendered data, so first paint (and crawlers) get listings
-            revalidateOnMount: !fallbackData, // Server data is at most a minute old (ISR) — don't refetch during page load
+            revalidateOnMount: !fallbackData, // Server data is rebuilt on every publish — don't refetch during page load
             revalidateOnFocus: false,      // Don't refetch when tab regains focus
             revalidateOnReconnect: true,   // Refetch when network reconnects
             dedupingInterval: 60000,       // Dedupe requests within 1 minute

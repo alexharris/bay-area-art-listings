@@ -1,6 +1,7 @@
 {
   "crons": [
     { "path": "/api/cron/email", "schedule": "0 10 * * 1" },
-    { "path": "/api/cron/refresh-hours", "schedule": "0 9 1 * *" }
+    { "path": "/api/cron/refresh-hours", "schedule": "0 9 1 * *" },
+    { "path": "/api/cron/rebuild", "schedule": "5 8 * * *" }
   ]
 }

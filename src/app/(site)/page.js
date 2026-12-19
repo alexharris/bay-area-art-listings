@@ -34,10 +34,13 @@ function toClientListing(listing) {
   return clean;
 }
 
-// Static page regenerated in the background at most once a minute (ISR), so it's
-// served from Vercel's CDN. Per-show share previews live at /s/[slug] because
-// reading searchParams here would force the page to render on every request.
-export const revalidate = 60;
+// Static page served from Vercel's CDN. It rebuilds when something is published in
+// Sanity (webhook: /api/revalidate) and every night just after midnight Pacific, for
+// the date-based parts (/api/cron/rebuild). Each rebuild stores a new copy of this
+// ~3.6 MB page (Vercel ISR writes), so it no longer rebuilds once a minute. The day
+// here is only a backstop in case both of those stop. Per-show share previews live at
+// /s/[slug] because reading searchParams here would force a render on every request.
+export const revalidate = 86400;
 
 export const metadata = {
   alternates: { canonical: '/' },
