@@ -32,8 +32,14 @@ export default function NotesRenderer({ notes, itemIndex }) {
     }
     
     const parts = notesString.split('+++');
-    const previewText = parts[0].trim();
-    const expandedText = parts.slice(1).join('+++').trim();
+    const before = parts[0];
+    const after = parts.slice(1).join('+++');
+    const previewText = before.trim();
+    const expandedText = after.trim();
+    // Keep the line breaks written around the +++ (e.g. +++ at the start or end of a
+    // paragraph), so the expanded text starts on its own line; otherwise join with a space
+    const gap = (before.match(/\s*$/)[0] + after.match(/^\s*/)[0]).replace(/[^\n]/g, '');
+    const joiner = gap || ' ';
     const isExpanded = expandedNotes[itemIndex];
     
     return (
@@ -42,7 +48,7 @@ export default function NotesRenderer({ notes, itemIndex }) {
             {expandedText && (
                 <>
                     {isExpanded && (
-                        <span className="whitespace-pre-wrap"> {expandedText}</span>
+                        <span className="whitespace-pre-wrap">{joiner}{expandedText}</span>
                     )}
                     <button
                         onClick={() => setExpandedNotes(prev => ({
