@@ -21,6 +21,8 @@ function toListing(item) {
     url: item.EventUrl ?? null, // the show's own page on the venue's site
     eventImageUrl: item.eventImageUrl ?? null,
     tags: item.tags ?? [],
+    sfawUrl: item.sfawUrl ?? null, // the show's SF Art Week page
+    furtherUrl: item.furtherUrl ?? null, // the show's Further Triennial page
     isOnViewToday: item.isOnViewToday === true,
     openingDates: (item.openings ?? []).map((o) => o.date),
     locationName: item.locationName ?? null,
@@ -71,7 +73,7 @@ function toLocation(l) {
 // doesn't change with the code, so old entries would otherwise keep being served.
 export const V2_DATA_TAG = "v2-data";
 const CACHE = { revalidate: 86400, tags: [V2_DATA_TAG] };
-const DATA_VERSION = "4";
+const DATA_VERSION = "5";
 
 export const getV2Listings = unstable_cache(
   async () => ((await getListings()) ?? []).map(toListing),

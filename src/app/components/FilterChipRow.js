@@ -80,6 +80,8 @@ export default function FilterChipRow({
     setComingUpOnly,
     further2027Only,
     setFurther2027Only,
+    sfArtWeekOnly,
+    setSfArtWeekOnly,
     openingTodayOnly,
     setOpeningTodayOnly,
     specialFilterCounts,
@@ -131,7 +133,7 @@ export default function FilterChipRow({
             chipRowRef.current?.scrollTo({ left: 0, behavior: 'smooth' });
         }, 50);
         return () => clearTimeout(timer);
-    }, [whenActive, whereActive, openingTitleOnly, onViewToday, endingSoonOnly, favoritesOnly, further2027Only]);
+    }, [whenActive, whereActive, openingTitleOnly, onViewToday, endingSoonOnly, favoritesOnly, further2027Only, sfArtWeekOnly]);
 
     const whenLabels = { anytime: 'Anytime', today: 'Today', next7: 'Next 7 Days', thismonth: 'This Month', nextmonth: 'Next Month', custom: 'Custom dates' };
     const whenLabel = whenActive ? (whenLabels[calendarDateRangePreset] || calendarDateRangePreset) : 'Anytime';
@@ -156,6 +158,11 @@ export default function FilterChipRow({
             key: 'further2027',
             active: further2027Only,
             el: <BadgeChip key="further2027" emoji="✨" label="Further Triennial" count={specialFilterCounts?.further2027Only} active={further2027Only} activeClass="bg-yellow-50 border-yellow-200 text-black hover:bg-yellow-100" inactiveClass={!further2027Only && !specialFilterCounts?.further2027Only ? "bg-white text-gray-300 border-gray-100 cursor-not-allowed" : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"} onToggle={() => (specialFilterCounts?.further2027Only > 0 || further2027Only) && setFurther2027Only(!further2027Only)} />,
+        }] : []),
+        ...(!isEventsView ? [{
+            key: 'sfArtWeek',
+            active: sfArtWeekOnly,
+            el: <BadgeChip key="sfArtWeek" emoji="🎨" label="SF Art Week" count={specialFilterCounts?.sfArtWeekOnly} active={sfArtWeekOnly} activeClass="bg-yellow-50 border-yellow-200 text-black hover:bg-yellow-100" inactiveClass={!sfArtWeekOnly && !specialFilterCounts?.sfArtWeekOnly ? "bg-white text-gray-300 border-gray-100 cursor-not-allowed" : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"} onToggle={() => (specialFilterCounts?.sfArtWeekOnly > 0 || sfArtWeekOnly) && setSfArtWeekOnly(!sfArtWeekOnly)} />,
         }] : []),
         ...(!isEventsView && !isMapView || whenActive ? [{
             key: 'when',

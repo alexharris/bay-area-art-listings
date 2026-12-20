@@ -50,6 +50,8 @@ export default function Sidebar({
     setComingUpOnly,
     further2027Only,
     setFurther2027Only,
+    sfArtWeekOnly,
+    setSfArtWeekOnly,
     openingTitleOnly,
     setOpeningTitleOnly,
     hasShowOnly,
@@ -149,6 +151,21 @@ export default function Sidebar({
                         </button>
                         {further2027Only && (
                             <button onClick={() => setFurther2027Only(false)} className="text-gray-400 hover:text-gray-600 text-lg leading-none" aria-label="Clear Further Triennial filter">×</button>
+                        )}
+                    </div>
+                    )}
+                    {!isEventsView && (
+                    <div className="flex items-center gap-1">
+                        <button
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm transition-colors ${sfArtWeekOnly ? 'bg-yellow-50 border-yellow-200 text-black' : !sfArtWeekOnly && !specialFilterCounts.sfArtWeekOnly ? 'bg-white text-gray-300 border-gray-100 cursor-not-allowed' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'}`}
+                            onClick={() => (specialFilterCounts.sfArtWeekOnly > 0 || sfArtWeekOnly) && setSfArtWeekOnly(!sfArtWeekOnly)}
+                            disabled={!sfArtWeekOnly && !specialFilterCounts.sfArtWeekOnly}
+                        >
+                            🎨 SF Art Week
+                            {!sfArtWeekOnly && specialFilterCounts.sfArtWeekOnly > 0 && <span className="opacity-50">({specialFilterCounts.sfArtWeekOnly})</span>}
+                        </button>
+                        {sfArtWeekOnly && (
+                            <button onClick={() => setSfArtWeekOnly(false)} className="text-gray-400 hover:text-gray-600 text-lg leading-none" aria-label="Clear SF Art Week filter">×</button>
                         )}
                     </div>
                     )}

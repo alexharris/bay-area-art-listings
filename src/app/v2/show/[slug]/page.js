@@ -103,6 +103,20 @@ export default async function V2ShowPage({ params }) {
               </Link>
             )}
             {show.description && <p className="mt-[10px] whitespace-pre-line leading-[1.4]">{show.description}</p>}
+            {(show.sfawUrl || show.furtherUrl) && (
+              <div className="mt-[10px] flex flex-col items-start gap-[7px] leading-[1.2]">
+                {show.sfawUrl && (
+                  <a href={show.sfawUrl} target="_blank" rel="noopener noreferrer" className="underline">
+                    View on SF Art Week<svg xmlns="http://www.w3.org/2000/svg" className="inline-block ml-1 w-[0.9em] h-[0.9em] align-[-0.05em]" viewBox="5 5 14 14" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                  </a>
+                )}
+                {show.furtherUrl && (
+                  <a href={show.furtherUrl} target="_blank" rel="noopener noreferrer" className="underline">
+                    View on Further Triennial<svg xmlns="http://www.w3.org/2000/svg" className="inline-block ml-1 w-[0.9em] h-[0.9em] align-[-0.05em]" viewBox="5 5 14 14" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                  </a>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

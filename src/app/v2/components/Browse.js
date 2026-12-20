@@ -11,7 +11,7 @@ import CalendarPanel from "./CalendarPanel";
 import { MapView, useIsDesktop } from "./MapFrame";
 import { useStarredIds } from "../lib/stars";
 import { PAGES } from "../lib/seo";
-import { arial, TAB_FILTERS, FURTHER, DATE_PRESETS, inDateRange, isOpenToday, todayLA } from "../lib/format";
+import { arial, TAB_FILTERS, FEATURED_FILTERS, DATE_PRESETS, inDateRange, isOpenToday, todayLA } from "../lib/format";
 
 const TABS = [
   // title: the browser tab's title after switching tabs, the same as the page's own
@@ -145,7 +145,7 @@ export default function Browse({ initialTab, data }) {
 
   const visible = useMemo(() => {
     if (active.length === 0) return base;
-    const tests = [...TAB_FILTERS[tab], FURTHER].filter((f) => active.includes(f.key));
+    const tests = [...TAB_FILTERS[tab], ...FEATURED_FILTERS].filter((f) => active.includes(f.key));
     return base.filter((i) => tests.every((f) => f.test(i, filterCtx)));
   }, [base, active, tab, filterCtx]);
 
@@ -207,9 +207,9 @@ export default function Browse({ initialTab, data }) {
         label: datePreset === "custom" ? shortRange(dateRange) : DATE_PRESETS.find((p) => p.key === datePreset)?.label,
         remove: () => setDate("anytime", null),
       },
-    ...(tab === "exhibitions" ? [FURTHER, ...TAB_FILTERS[tab]] : TAB_FILTERS[tab])
+    ...(tab === "exhibitions" ? [...FEATURED_FILTERS, ...TAB_FILTERS[tab]] : TAB_FILTERS[tab])
       .filter((f) => active.includes(f.key))
-      .map((f) => ({ key: f.key, label: f.label, remove: () => toggleFilter(f.key), further: f.key === FURTHER.key })),
+      .map((f) => ({ key: f.key, label: f.label, remove: () => toggleFilter(f.key), featured: FEATURED_FILTERS.includes(f) })),
   ].filter(Boolean);
 
   const clearAll = () => {
@@ -466,7 +466,7 @@ const ItemRow = memo(function ItemRow({ item, kind, viewInMap, first }) {
 //   ?dates=2027-01-01..2027-01-31
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 function filterKeysFor(tab) {
-  return [...TAB_FILTERS[tab], ...(tab === "exhibitions" ? [FURTHER] : [])].map((f) => f.key);
+  return [...TAB_FILTERS[tab], ...(tab === "exhibitions" ? FEATURED_FILTERS : [])].map((f) => f.key);
 }
 function readFilterParams(search, tab) {
   const p = new URLSearchParams(search);
@@ -608,7 +608,7 @@ function ActiveChips({ chips, onClear, count, tab }) {
               type="button"
               onClick={c.remove}
               aria-label={`Remove ${c.label}`}
-              className={`${arial} flex h-[30px] items-center gap-[6px] rounded-[10px] px-[12px] text-[12px] ${c.further ? "bg-[#edcf25]" : "bg-[#f5f5f5]"}`}
+              className={`${arial} flex h-[30px] items-center gap-[6px] rounded-[10px] px-[12px] text-[12px] ${c.featured ? "bg-[#edcf25]" : "bg-[#f5f5f5]"}`}
             >
               {c.label}
               <svg width="8" height="8" viewBox="0 0 12 12" aria-hidden="true">

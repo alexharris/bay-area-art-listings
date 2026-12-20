@@ -187,6 +187,22 @@ export default function ShowPage() {
                     </div>
                 </div>
                 )}
+
+                {/* SF Art Week / Further Triennial links */}
+                {(listing.sfawUrl || listing.furtherUrl) && (
+                <div className="mb-6 flex flex-col items-start gap-2 text-lg">
+                    {listing.sfawUrl && (
+                    <a href={listing.sfawUrl} target="_blank" rel="noopener noreferrer" className="underline text-gray-700 hover:text-gray-900">
+                        View on SF Art Week<svg xmlns="http://www.w3.org/2000/svg" className="inline-block ml-1 w-[0.9em] h-[0.9em] align-[-0.05em]" viewBox="5 5 14 14" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                    </a>
+                    )}
+                    {listing.furtherUrl && (
+                    <a href={listing.furtherUrl} target="_blank" rel="noopener noreferrer" className="underline text-gray-700 hover:text-gray-900">
+                        View on Further Triennial<svg xmlns="http://www.w3.org/2000/svg" className="inline-block ml-1 w-[0.9em] h-[0.9em] align-[-0.05em]" viewBox="5 5 14 14" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                    </a>
+                    )}
+                </div>
+                )}
             </div>
             <div className="w-1/3 border border-gray-300 p-4 rounded">
                 {/* Location Information */}

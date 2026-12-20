@@ -67,6 +67,10 @@ export const EXHIBITION_FILTERS = [
 ];
 
 export const FURTHER = { key: "further", label: "Further Triennial", test: (l) => hasTag(l, "further2027") };
+export const SFAW = { key: "sfaw", label: "SF Art Week", test: (l) => !!l.sfawUrl };
+
+// Featured-program chips (yellow), shown above the County and Filters columns on Exhibitions
+export const FEATURED_FILTERS = [FURTHER, SFAW];
 
 // Event filters, matching the original app's Events view
 export const EVENT_FILTERS = [

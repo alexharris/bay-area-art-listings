@@ -306,6 +306,22 @@ export default function Listings({
                   </svg>
                 </button>
               </div>
+
+              {/* External program links (SF Art Week, Further Triennial) — last on mobile */}
+              {(item.sfawUrl || item.furtherUrl) && (
+                <div className="order-9 md:order-none flex flex-wrap gap-x-4 gap-y-1 text-sm md:mt-1">
+                  {item.sfawUrl && (
+                    <a href={item.sfawUrl} target="_blank" rel="noopener noreferrer" className="underline text-gray-700 hover:text-gray-900">
+                      View on SF Art Week<svg xmlns="http://www.w3.org/2000/svg" className="inline-block ml-1 w-[0.9em] h-[0.9em] align-[-0.05em]" viewBox="5 5 14 14" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                    </a>
+                  )}
+                  {item.furtherUrl && (
+                    <a href={item.furtherUrl} target="_blank" rel="noopener noreferrer" className="underline text-gray-700 hover:text-gray-900">
+                      View on Further Triennial<svg xmlns="http://www.w3.org/2000/svg" className="inline-block ml-1 w-[0.9em] h-[0.9em] align-[-0.05em]" viewBox="5 5 14 14" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 

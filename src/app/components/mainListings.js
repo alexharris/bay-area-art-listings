@@ -120,6 +120,7 @@ function DisplayListingsInner({ newsletterSettings, initialListings, initialEven
     const [endingSoonOnly, setEndingSoonOnly] = useState(false);
     const [comingUpOnly, setComingUpOnly] = useState(false);
     const [further2027Only, setFurther2027Only] = useState(false);
+    const [sfArtWeekOnly, setSfArtWeekOnly] = useState(false);
     const [openingTodayOnly, setOpeningTodayOnly] = useState(false);
     const [openingTitleOnly, setOpeningTitleOnly] = useState(false);
     const [openingsOnly, setOpeningsOnly] = useState(false);
@@ -203,6 +204,7 @@ function DisplayListingsInner({ newsletterSettings, initialListings, initialEven
         endingSoonOnly,
         comingUpOnly,
         further2027Only,
+        sfArtWeekOnly,
         openingTodayOnly,
         openingTitleOnly,
         favoritesOnly,
@@ -220,6 +222,7 @@ function DisplayListingsInner({ newsletterSettings, initialListings, initialEven
         endingSoonOnly,
         comingUpOnly,
         further2027Only,
+        sfArtWeekOnly,
         openingTodayOnly,
         openingTitleOnly,
         favoritesOnly,
@@ -260,6 +263,7 @@ function DisplayListingsInner({ newsletterSettings, initialListings, initialEven
                 endingSoonOnly: getFilteredListings({ ...currentFilters, endingSoonOnly: true }, listings).length,
                 comingUpOnly: getFilteredListings({ ...currentFilters, comingUpOnly: true }, listings).length,
                 further2027Only: getFilteredListings({ ...currentFilters, further2027Only: true }, listings).length,
+                sfArtWeekOnly: getFilteredListings({ ...currentFilters, sfArtWeekOnly: true }, listings).length,
                 openingTodayOnly: getFilteredListings({ ...currentFilters, openingTodayOnly: true }, listings).length,
                 openingTitleOnly: getFilteredListings({ ...currentFilters, openingTitleOnly: true }, listings).length,
                 favorites: getFilteredListings({ ...currentFilters, favoritesOnly: true }, listings).length,
@@ -405,6 +409,7 @@ function DisplayListingsInner({ newsletterSettings, initialListings, initialEven
         setEndingSoonOnly(false);
         setComingUpOnly(false);
         setFurther2027Only(false);
+        setSfArtWeekOnly(false);
         setOpeningTodayOnly(false);
         setOpeningTitleOnly(false);
         setFavoritesOnly(false);
@@ -485,6 +490,8 @@ function DisplayListingsInner({ newsletterSettings, initialListings, initialEven
                     setComingUpOnly={setComingUpOnly}
                     further2027Only={further2027Only}
                     setFurther2027Only={setFurther2027Only}
+                    sfArtWeekOnly={sfArtWeekOnly}
+                    setSfArtWeekOnly={setSfArtWeekOnly}
                     openingTodayOnly={openingTodayOnly}
                     setOpeningTodayOnly={setOpeningTodayOnly}
                     specialFilterCounts={specialFilterCounts}
@@ -522,7 +529,7 @@ function DisplayListingsInner({ newsletterSettings, initialListings, initialEven
                     <div className="flex items-center justify-between px-3 py-2 border-b border-gray-100">
                         <div className="flex items-center gap-1.5 text-sm">
                             <span className="font-medium text-gray-700">{displayedResults} exhibition{displayedResults !== 1 ? 's' : ''}</span>
-                            {(calendarTypeFilter !== 'onview' || calendarDateRangePreset !== 'anytime' || selectedCounty.length > 0 || onViewToday || endingSoonOnly || openingTodayOnly || openingTitleOnly || further2027Only || searchTerm) && (
+                            {(calendarTypeFilter !== 'onview' || calendarDateRangePreset !== 'anytime' || selectedCounty.length > 0 || onViewToday || endingSoonOnly || openingTodayOnly || openingTitleOnly || further2027Only || sfArtWeekOnly || searchTerm) && (
                                 <button
                                     onClick={clearAllFilters}
                                     className="text-gray-400 hover:text-gray-600"
@@ -595,6 +602,8 @@ function DisplayListingsInner({ newsletterSettings, initialListings, initialEven
                         setComingUpOnly={setComingUpOnly}
                         further2027Only={further2027Only}
                         setFurther2027Only={setFurther2027Only}
+                        sfArtWeekOnly={sfArtWeekOnly}
+                        setSfArtWeekOnly={setSfArtWeekOnly}
                         openingTitleOnly={openingTitleOnly}
                         setOpeningTitleOnly={setOpeningTitleOnly}
                         hasShowOnly={hasShowOnly}
@@ -712,7 +721,7 @@ function DisplayListingsInner({ newsletterSettings, initialListings, initialEven
                                     hasShowOnly={hasShowOnly}
                                     hasActiveFilters={
                                         highlightsOnly || onViewToday || endingSoonOnly ||
-                                        openingTodayOnly || openingTitleOnly || favoritesOnly || further2027Only ||
+                                        openingTodayOnly || openingTitleOnly || favoritesOnly || further2027Only || sfArtWeekOnly ||
                                         !!searchTerm || !!selectedLocation ||
                                         selectedCounty.length > 0 || !!userLocation ||
                                         calendarDateRangePreset !== 'anytime'
@@ -731,6 +740,8 @@ function DisplayListingsInner({ newsletterSettings, initialListings, initialEven
                                 setOpeningTodayOnly={setOpeningTodayOnly}
                                 further2027Only={further2027Only}
                                 setFurther2027Only={setFurther2027Only}
+                                sfArtWeekOnly={sfArtWeekOnly}
+                                setSfArtWeekOnly={setSfArtWeekOnly}
                                 highlightSlug={sharedSlug}
                                 scrollTargetSlug={pendingScrollSlug}
                             />

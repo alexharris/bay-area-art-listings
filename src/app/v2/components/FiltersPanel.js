@@ -1,27 +1,31 @@
 "use client";
 
-import { arial, TAB_FILTERS, FURTHER } from "../lib/format";
+import { arial, TAB_FILTERS, FEATURED_FILTERS } from "../lib/format";
 
-// Replaces the list while FILTERS is open: a Further Triennial chip, then
-// County and Filters columns (Locations has no Filters column). Selected options are underlined.
+// Replaces the list while FILTERS is open: the featured-program chips (Further Triennial,
+// SF Art Week), then County and Filters columns (Locations has no Filters column). Selected options are underlined.
 export default function FiltersPanel({ tab, base, counties, county, setCounty, active, toggle, ctx }) {
   const isExhibitions = tab === "exhibitions";
-  const furtherCount = isExhibitions ? base.filter(FURTHER.test).length : 0;
-  const furtherOn = active.includes(FURTHER.key);
-
   return (
     <div className="flex flex-col gap-[43px] pb-6">
       {isExhibitions && (
-        <div className="flex gap-[16px]">
-          <button
-            type="button"
-            aria-pressed={furtherOn}
-            onClick={() => toggle(FURTHER.key)}
-            disabled={furtherCount === 0 && !furtherOn}
-            className={`${arial} h-[27px] rounded-[10px] bg-[#edcf25] px-[15px] text-[16px] disabled:cursor-not-allowed disabled:opacity-40 ${furtherOn ? "underline" : ""}`}
-          >
-            {FURTHER.label} ({furtherCount})
-          </button>
+        <div className="flex flex-wrap gap-[16px]">
+          {FEATURED_FILTERS.map((f) => {
+            const count = base.filter(f.test).length;
+            const on = active.includes(f.key);
+            return (
+              <button
+                key={f.key}
+                type="button"
+                aria-pressed={on}
+                onClick={() => toggle(f.key)}
+                disabled={count === 0 && !on}
+                className={`${arial} h-[27px] rounded-[10px] bg-[#edcf25] px-[15px] text-[16px] disabled:cursor-not-allowed disabled:opacity-40 ${on ? "underline" : ""}`}
+              >
+                {f.label} ({count})
+              </button>
+            );
+          })}
         </div>
       )}
 

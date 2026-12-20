@@ -62,7 +62,8 @@ export default async function getListings() {
         "locationHours": Location->Hours,
         "locationInstagram": Location->Instagram,
         "locationVenueTypes": Location->venueTypes,
-        "sfawUrl": sfawUrl
+        "sfawUrl": sfawUrl,
+        "furtherUrl": furtherUrl
       }
     `, { today });    
 
