@@ -11,7 +11,10 @@ export default function DetailShell({ backHref, venuePoint, points, actions, map
   return (
     <div className="flex flex-col gap-[24px] lg:h-full">
       <div className="flex min-w-0 flex-col gap-[15px] pb-6 lg:h-full lg:overflow-y-auto">
-        <div className="flex items-center justify-between gap-4">
+        {/* Stays at the top while the page scrolls (the column itself on desktop, the
+            page on phones), on white so the content passes cleanly underneath. On phones
+            it keeps a little white above it once it reaches the screen's top edge. */}
+        <div className="sticky top-0 z-10 -my-[8px] flex items-center justify-between gap-4 bg-white py-[8px] lg:mt-0 lg:pt-0">
           <BackButton fallbackHref={backHref} />
           {actions}
         </div>
