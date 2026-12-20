@@ -18,6 +18,7 @@ function toListing(item) {
     Event: item.Event,
     StartDate: item.StartDate,
     EndDate: item.EndDate,
+    createdAt: item._createdAt ?? null, // when it was added in Sanity, for the list order
     url: item.EventUrl ?? null, // the show's own page on the venue's site
     eventImageUrl: item.eventImageUrl ?? null,
     tags: item.tags ?? [],
@@ -73,7 +74,7 @@ function toLocation(l) {
 // doesn't change with the code, so old entries would otherwise keep being served.
 export const V2_DATA_TAG = "v2-data";
 const CACHE = { revalidate: 86400, tags: [V2_DATA_TAG] };
-const DATA_VERSION = "5";
+const DATA_VERSION = "6";
 
 export const getV2Listings = unstable_cache(
   async () => ((await getListings()) ?? []).map(toListing),
@@ -175,7 +176,11 @@ export const getV2Locations = unstable_cache(
 export async function getV2BrowseData() {
   const [listings, events] = await Promise.all([getV2Listings(), getV2Events()]);
   const locations = await getV2LocationsWithShows({ listings, events });
-  return { exhibitions: withEventCounts(listings, events), events, locations };
+  // Exhibitions most recently added first
+  const exhibitions = withEventCounts(listings, events).sort((a, b) =>
+    (b.createdAt ?? "").localeCompare(a.createdAt ?? "")
+  );
+  return { exhibitions, events, locations };
 }
 
 // The detail-page fields the list pages don't need (descriptions can be long, so they
