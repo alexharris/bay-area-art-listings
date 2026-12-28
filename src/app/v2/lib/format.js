@@ -69,17 +69,39 @@ export const EXHIBITION_FILTERS = [
 export const FURTHER = { key: "further", label: "Further Triennial", test: (l) => hasTag(l, "further2027") };
 export const SFAW = { key: "sfaw", label: "SF Art Week", test: (l) => !!l.sfawUrl };
 
-// Featured-program chips (yellow), shown above the County and Filters columns on Exhibitions
+// Featured-program chips (yellow), shown at the top of the Filters column. An event
+// matches through the exhibition it belongs to (see toEvent in lib/data)
 export const FEATURED_FILTERS = [FURTHER, SFAW];
 
-// Event filters, matching the original app's Events view
+// Events have no type in Sanity, so an opening is told by its title: "opening" (but not
+// "opening hours"), or a reception or preview within a week of its show's first day.
+export function isOpening({ title, date, showStart }) {
+  const t = title ?? "";
+  if (/opening(?! hours)/i.test(t)) return true;
+  if (!/reception|preview/i.test(t) || /closing|press/i.test(t) || !showStart) return false;
+  return Math.abs(Date.parse(date) - Date.parse(showStart)) <= 7 * 86400000;
+}
+
+// Likewise for closings, talks and tours (walkthroughs included, neighborhood art walks not)
+const isClosing = (e) => /\bclosing\b(?! hours)/i.test(e.title ?? "");
+const isTalk = (e) =>
+  /\btalks?\b|conversation|lecture|\bpanel\b|discussion|roundtable|symposium|\breadings?\b|q\s?&\s?a/i.test(e.title ?? "");
+const isTour = (e) => /\btours?\b|\bwalk[\s-]?throughs?\b/i.test(e.title ?? "");
+
+// Event filters
 export const EVENT_FILTERS = [
   { key: "happeningToday", label: "Happening Today", test: (e) => e.date === todayLA() },
-  { key: "openings", label: "Openings", test: (e) => /opening/i.test(e.title ?? "") },
+  { key: "openings", label: "Openings", test: isOpening },
+  { key: "closings", label: "Closings", test: isClosing },
+  { key: "talks", label: "Talks", test: isTalk },
+  { key: "tours", label: "Tours", test: isTour },
 ];
 
 // The FILTERS column for each tab (Locations has none)
 export const TAB_FILTERS = { exhibitions: EXHIBITION_FILTERS, events: EVENT_FILTERS, locations: [] };
+
+// Every filter a tab offers, featured programs first
+export const filtersFor = (tab) => (TAB_FILTERS[tab].length > 0 ? [...FEATURED_FILTERS, ...TAB_FILTERS[tab]] : []);
 
 // Date ranges for the CALENDAR pane, mirroring the original app's "When" picker.
 // Ranges are inclusive YYYY-MM-DD strings in Pacific Time.

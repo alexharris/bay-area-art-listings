@@ -10,7 +10,11 @@ import { arial } from "../lib/format";
 export default function DetailShell({ backHref, venuePoint, points, actions, mapLabel, children }) {
   return (
     <div className="flex flex-col gap-[24px] lg:h-full">
-      <div className="flex min-w-0 flex-col gap-[15px] pb-6 lg:h-full lg:overflow-y-auto">
+      {/* Desktop: 7px wider than the content, so the actions' round buttons, which reach
+          past its right edge to line their icons up with it, don't make it scroll sideways.
+          relative: hidden screen-reader labels (sr-only) are absolutely positioned, and
+          without it those below the fold stretch the whole page, so the page scrolls too */}
+      <div className="relative flex min-w-0 flex-col gap-[15px] pb-6 lg:-mr-[7px] lg:h-full lg:overflow-y-auto lg:pr-[7px]">
         {/* Stays at the top while the page scrolls (the column itself on desktop, the
             page on phones), on white so the content passes cleanly underneath. On phones
             it keeps a little white above it once it reaches the screen's top edge. */}

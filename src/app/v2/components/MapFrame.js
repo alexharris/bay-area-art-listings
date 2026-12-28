@@ -66,24 +66,26 @@ export function MapFrame({ children }) {
   );
 }
 
-// What the map shows for this page: points, plus optional county (fit to it), focus
+// What the map shows for this page: points, plus optional fitKey (what the
+// list is narrowed to: the map fits the points when it changes, or shows the whole region
+// when it's ""), focus
 // (centre on one venue), highlight (venue name drawn in purple) and target ("View in
 // Map" fly-to). defaultLabel names the yellow dots in the legend (what the page lists:
 // Exhibition, Event or Location). children are controls drawn over the map's top-left corner.
 // Phones: drawn inline in a box with className, and only when `mobile` is true.
-export function MapView({ points, county = "", focus = null, target = null, highlight = null, defaultLabel = "Location", mobile = true, className = "", children }) {
+export function MapView({ points, fitKey = "", focus = null, target = null, highlight = null, defaultLabel = "Location", mobile = true, className = "", children }) {
   const { setView, overlayEl, isDesktop } = useContext(MapControl);
 
   useEffect(() => {
-    if (isDesktop) setView({ points, county, focus, target, highlight, defaultLabel });
-  }, [isDesktop, setView, points, county, focus, target, highlight, defaultLabel]);
+    if (isDesktop) setView({ points, fitKey, focus, target, highlight, defaultLabel });
+  }, [isDesktop, setView, points, fitKey, focus, target, highlight, defaultLabel]);
 
   if (isDesktop) return overlayEl && children ? createPortal(children, overlayEl) : null;
   if (isDesktop === false && mobile) {
     return (
       <div className={`relative ${className}`}>
         <div className="absolute inset-0">
-          <VenueMap points={points} county={county} focus={focus} target={target} highlight={highlight} defaultLabel={defaultLabel} />
+          <VenueMap points={points} fitKey={fitKey} focus={focus} target={target} highlight={highlight} defaultLabel={defaultLabel} />
         </div>
         {children}
       </div>

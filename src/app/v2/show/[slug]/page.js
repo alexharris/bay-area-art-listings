@@ -75,17 +75,17 @@ export default async function V2ShowPage({ params }) {
       actions={
         <div className="-mr-[7px] flex shrink-0 items-center gap-[2px]">
           <StarButton id={show._id} />
-          <ShareButton title={show.Event} path={`/v2/show/${show.slug}`} />
+          <ShareButton title={show.Event} path={`/v2/show/${show.slug}`} noteBeside />
         </div>
       }
     >
       {/* Tablet: image and info side by side. Phones and desktop (narrow column beside
           the map): image above the info. */}
       <div className="md:grid md:grid-cols-2 md:items-start md:gap-[24px] lg:block">
-        {show.eventImageUrl ? (
-          <img src={show.eventImageUrl} alt={show.Event} fetchPriority="high" className="h-auto w-full rounded-[10px]" />
+        {show.heroUrl ? (
+          <img src={show.heroUrl} alt={show.Event} fetchPriority="high" className="aspect-[3/2] w-full rounded-[10px] object-cover" />
         ) : (
-          <div className="aspect-video w-full rounded-[10px] bg-[#f2f2f2]" />
+          <div className="aspect-[3/2] w-full rounded-[10px] bg-[#f2f2f2]" />
         )}
 
         <div className="mt-[12px] md:mt-0 lg:mt-[12px]">

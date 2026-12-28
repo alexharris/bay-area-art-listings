@@ -11,7 +11,7 @@ import CalendarPanel from "./CalendarPanel";
 import { MapView, useIsDesktop } from "./MapFrame";
 import { useStarredIds } from "../lib/stars";
 import { PAGES } from "../lib/seo";
-import { arial, TAB_FILTERS, FEATURED_FILTERS, DATE_PRESETS, inDateRange, isOpenToday, todayLA } from "../lib/format";
+import { arial, filtersFor, FEATURED_FILTERS, DATE_PRESETS, inDateRange, isOpenToday, todayLA } from "../lib/format";
 
 const TABS = [
   // title: the browser tab's title after switching tabs, the same as the page's own
@@ -33,7 +33,8 @@ const KINDS = {
   },
   events: {
     county: (i) => i.locationCounty,
-    searchText: (i) => [i.title, i.relatedShow, i.locationName],
+    // The note without its links' addresses, which would match all sorts of words
+    searchText: (i) => [i.title, i.relatedShow, i.locationName, i.note?.replace(/\]\([^)]*\)/g, "]")],
     // Blue (open) only for an event happening today
     point: (i) => i.locationGeolocation && { name: i.locationName, slug: i.locationSlug, open: i.date === todayLA(), ...i.locationGeolocation },
     empty: "No events match.",
@@ -60,7 +61,13 @@ export default function Browse({ initialTab, data }) {
   const kind = KINDS[tab];
   const [query, setQuery] = useState("");
   const [county, setCounty] = useState("");
-  const [active, setActive] = useState([]); // exhibition filter keys
+  // Filter keys chosen on any tab. `active` is the ones this tab has, so a filter two tabs
+  // share stays on when you switch, and one they don't is back when you return.
+  const [chosen, setChosen] = useState([]);
+  const active = useMemo(() => {
+    const keys = filterKeysFor(tab);
+    return chosen.filter((k) => keys.includes(k));
+  }, [chosen, tab]);
   const [panel, setPanel] = useState(null); // "filters" | "calendar" | null
   const [datePreset, setDatePreset] = useState("anytime");
   const [dateRange, setDateRange] = useState(null); // { from, to } as YYYY-MM-DD
@@ -68,11 +75,10 @@ export default function Browse({ initialTab, data }) {
   const [mobileMap, setMobileMap] = useState(false);
   const [mapTarget, setMapTarget] = useState(null); // venue the map last flew to
 
-  // Search, county and dates carry across tabs; the filter chips and open pane are per tab
+  // Search, county, dates and filters carry across tabs; the open pane is per tab
   const [shownTab, setShownTab] = useState(tab);
   if (shownTab !== tab) {
     setShownTab(tab);
-    setActive([]);
     setPanel(null);
     setMapTarget(null);
   }
@@ -85,7 +91,7 @@ export default function Browse({ initialTab, data }) {
     const s = readFilterParams(window.location.search, tab);
     if (s.query) setQuery(s.query);
     if (s.county) setCounty(s.county);
-    if (s.active.length) setActive(s.active);
+    if (s.active.length) setChosen(s.active);
     if (s.datePreset !== "anytime") {
       setDatePreset(s.datePreset);
       setDateRange(s.dateRange);
@@ -145,7 +151,7 @@ export default function Browse({ initialTab, data }) {
 
   const visible = useMemo(() => {
     if (active.length === 0) return base;
-    const tests = [...TAB_FILTERS[tab], ...FEATURED_FILTERS].filter((f) => active.includes(f.key));
+    const tests = filtersFor(tab).filter((f) => active.includes(f.key));
     return base.filter((i) => tests.every((f) => f.test(i, filterCtx)));
   }, [base, active, tab, filterCtx]);
 
@@ -161,6 +167,17 @@ export default function Browse({ initialTab, data }) {
     }
     return [...byVenue.values()];
   }, [visible, kind]);
+
+  // Everything narrowing the list, as one string ("" for nothing). The map moves to fit
+  // the results whenever it changes, and forgets the last "View in Map" venue, which may
+  // not be among them.
+  const narrowed = [searchQuery.trim(), county, hasDates && dateRange, active.length > 0 && active];
+  const fitKey = narrowed.some(Boolean) ? JSON.stringify([tab, ...narrowed]) : "";
+  const [shownFit, setShownFit] = useState(fitKey);
+  if (shownFit !== fitKey) {
+    setShownFit(fitKey);
+    setMapTarget(null);
+  }
 
   const togglePanel = (name) => setPanel((p) => (p === name ? null : name));
   const setDate = (preset, range) => {
@@ -195,7 +212,7 @@ export default function Browse({ initialTab, data }) {
   }, []);
 
   const toggleFilter = (key) =>
-    setActive((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
+    setChosen((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
 
   // Everything currently narrowing the list, shown as removable chips under the controls
   const chips = [
@@ -207,7 +224,7 @@ export default function Browse({ initialTab, data }) {
         label: datePreset === "custom" ? shortRange(dateRange) : DATE_PRESETS.find((p) => p.key === datePreset)?.label,
         remove: () => setDate("anytime", null),
       },
-    ...(tab === "exhibitions" ? [...FEATURED_FILTERS, ...TAB_FILTERS[tab]] : TAB_FILTERS[tab])
+    ...filtersFor(tab)
       .filter((f) => active.includes(f.key))
       .map((f) => ({ key: f.key, label: f.label, remove: () => toggleFilter(f.key), featured: FEATURED_FILTERS.includes(f) })),
   ].filter(Boolean);
@@ -215,15 +232,8 @@ export default function Browse({ initialTab, data }) {
   const clearAll = () => {
     setQuery("");
     setCounty("");
-    setActive([]);
+    setChosen([]);
     setDate("anytime", null);
-  };
-
-  // From the Filters panel. On phones the map is rebuilt when the panel closes, and would
-  // fly back to the last "View in Map" venue instead of the county, so forget that venue.
-  const setPanelCounty = (c) => {
-    setCounty(c);
-    if (isDesktop === false) setMapTarget(null);
   };
 
   // County picker, drawn over the map's top-left corner. Desktop only: phones pick a
@@ -374,7 +384,7 @@ export default function Browse({ initialTab, data }) {
             an open panel takes the map's place, and closing it brings the map back. */}
         <MapView
           points={points}
-          county={county}
+          fitKey={fitKey}
           target={mapTarget}
           defaultLabel={{ exhibitions: "Exhibition", events: "Event", locations: "Location" }[tab]}
           mobile={mobileMap && !panel}
@@ -383,7 +393,7 @@ export default function Browse({ initialTab, data }) {
           {countyPicker}
         </MapView>
 
-        <div ref={listRef} className={`${mobileMap && !panel ? "hidden lg:flex" : "flex"} min-h-0 flex-1 flex-col lg:overflow-y-auto lg:pr-[13px]`}>
+        <div ref={listRef} className={`${mobileMap && !panel ? "hidden lg:flex" : "flex"} relative min-h-0 flex-1 flex-col lg:overflow-y-auto lg:pr-[13px]`}>
           {panel === "calendar" && hasDates ? (
             <PaneShell
               label="Close calendar"
@@ -403,8 +413,8 @@ export default function Browse({ initialTab, data }) {
               onReset={
                 county || active.length
                   ? () => {
-                      setPanelCounty("");
-                      setActive([]);
+                      setCounty("");
+                      setChosen([]);
                     }
                   : null
               }
@@ -414,7 +424,7 @@ export default function Browse({ initialTab, data }) {
                 base={base}
                 counties={counties}
                 county={county}
-                setCounty={setPanelCounty}
+                setCounty={setCounty}
                 active={active}
                 toggle={toggleFilter}
                 ctx={filterCtx}
@@ -466,7 +476,7 @@ const ItemRow = memo(function ItemRow({ item, kind, viewInMap, first }) {
 //   ?dates=2027-01-01..2027-01-31
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 function filterKeysFor(tab) {
-  return [...TAB_FILTERS[tab], ...(tab === "exhibitions" ? FEATURED_FILTERS : [])].map((f) => f.key);
+  return filtersFor(tab).map((f) => f.key);
 }
 function readFilterParams(search, tab) {
   const p = new URLSearchParams(search);

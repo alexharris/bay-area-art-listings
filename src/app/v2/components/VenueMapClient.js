@@ -46,8 +46,8 @@ function Legend({ points, highlight, defaultLabel }) {
   );
 }
 
-// Re-fit when the county changes. With `focus`, fly to that one venue instead.
-function Fit({ county, points, focus }) {
+// Re-fit when what the list is narrowed to changes. With `focus`, fly to that one venue instead.
+function Fit({ fitKey, points, focus }) {
   const map = useMap();
   useEffect(() => {
     // A hidden (zero-size) map can't compute a view
@@ -58,7 +58,7 @@ function Fit({ county, points, focus }) {
       map.flyTo([focus.lat, focus.lng], 14, { duration: 1.2 });
       return;
     }
-    if (!county || points.length === 0) {
+    if (!fitKey || points.length === 0) {
       map.flyTo(SF, 9, { duration: 0.8 });
       return;
     }
@@ -68,7 +68,7 @@ function Fit({ county, points, focus }) {
       duration: 1,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [county, focus?.lat, focus?.lng]);
+  }, [fitKey, focus?.lat, focus?.lng]);
   return null;
 }
 
@@ -114,7 +114,7 @@ function StackInactiveBelow({ points, markers, highlight }) {
 
 // points: [{ name, slug, lat, lng, open?, inactive? }]
 // highlight: name of a venue to draw in purple (detail pages)
-export default function VenueMapClient({ points, county = "", focus = null, target = null, highlight = null, defaultLabel = "Location" }) {
+export default function VenueMapClient({ points, fitKey = "", focus = null, target = null, highlight = null, defaultLabel = "Location" }) {
   // The "View in Map" venue is marked like a detail page's own venue: large, purple and
   // named in the legend
   highlight = highlight ?? target?.name ?? null;
@@ -137,7 +137,7 @@ export default function VenueMapClient({ points, county = "", focus = null, targ
         url="https://tiles.stadiamaps.com/tiles/outdoors/{z}/{x}/{y}{r}.png"
       />
       <TrackSize />
-      <Fit county={county} points={points} focus={focus} />
+      <Fit fitKey={fitKey} points={points} focus={focus} />
       <FlyToTarget target={target} markers={markers} />
       {points.map((p) => (
         <CircleMarker

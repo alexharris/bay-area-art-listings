@@ -36,7 +36,11 @@ const BOUNDS = [[-123.1, 36.9], [-121.0, 39.0]];
 const Z = { region: 8, venue: 14, max: 18 };
 
 // How long each move takes (ms). Kept unhurried so you can follow where the map goes.
-const DURATION = { venue: 1600, region: 1100, county: 1300, target: 1100 };
+const DURATION = { venue: 1600, region: 1100, fit: 1300, target: 1100 };
+
+// Room around the results when fitting them (px), so none sits under the county picker
+// (top) or the legend (bottom)
+const FIT_PADDING = { top: 75, bottom: 110, left: 40, right: 60 };
 
 // Open today is ocean blue, closed today yellow: 3.4:1 apart in lightness, so the
 // difference shows without colour vision (WCAG 1.4.1). Blue and yellow are also the
@@ -151,7 +155,7 @@ function Legend({ points, highlight, defaultLabel }) {
   );
 }
 
-export default function VenueMapGL({ points, county = "", focus = null, target = null, highlight = null, defaultLabel = "Location" }) {
+export default function VenueMapGL({ points, fitKey = "", focus = null, target = null, highlight = null, defaultLabel = "Location" }) {
   // The "View in Map" venue is marked like a detail page's own venue: large, purple and
   // named in the legend
   highlight = highlight ?? target?.name ?? null;
@@ -258,21 +262,23 @@ export default function VenueMapGL({ points, county = "", focus = null, target =
     mapRef.current.getSource("venues").setData(toGeoJSON(points, target, highlight));
   }, [loaded, points, target, highlight]);
 
-  // Re-fit when the county changes; with `focus`, fly to that one venue instead
+  // Fit the results when what the list is narrowed to changes (county, filters, search,
+  // dates); with `focus`, fly to that one venue instead. A "View in Map" venue has its
+  // own move, below.
   useEffect(() => {
     const map = mapRef.current;
-    if (!loaded || !map.getContainer().clientWidth) return;
+    if (!loaded || target || !map.getContainer().clientWidth) return;
     if (focus) {
       map.flyTo({ center: [focus.lng, focus.lat], zoom: Z.venue, duration: DURATION.venue });
-    } else if (!county || points.length === 0) {
+    } else if (!fitKey || points.length === 0) {
       map.flyTo({ center: SF, zoom: Z.region, duration: DURATION.region });
     } else {
       const b = new maplibregl.LngLatBounds();
       for (const p of points) b.extend([p.lng, p.lat]);
-      map.fitBounds(b, { padding: 60, maxZoom: Z.venue, duration: DURATION.county });
+      map.fitBounds(b, { padding: FIT_PADDING, maxZoom: Z.venue, duration: DURATION.fit });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, county, focus?.lat, focus?.lng]);
+  }, [loaded, fitKey, focus?.lat, focus?.lng]);
 
   // "View in Map": zoom in on one venue and show its name
   useEffect(() => {

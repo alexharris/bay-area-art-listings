@@ -3,6 +3,7 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { client } from "@/sanity/lib/client";
+import { urlFor } from "@/sanity/lib/image";
 import getListings from "../../components/getListings";
 import getEvents from "../../components/getEvents";
 import { generateSlug } from "@/utils/shared";
@@ -40,8 +41,13 @@ function toEvent(e) {
     title: e.title,
     date: e.date,
     time: e.time ?? null,
+    note: e.note?.trim() || null, // plain text that may hold [text](url) links
     url: e.url ?? null,
     relatedShow: e.relatedShow ?? null,
+    showStart: e.relatedShowStart ?? null, // for the Openings filter
+    // The exhibition's featured programs, for the Further Triennial and SF Art Week filters
+    tags: e.relatedShowTags ?? [],
+    sfawUrl: e.relatedShowSfawUrl ?? null,
     relatedShowSlug: e.relatedShow ? generateSlug(e.relatedShow) : null,
     locationName: e.locationName ?? null,
     locationSlug: e.locationName ? generateSlug(e.locationName) : null,
@@ -74,7 +80,7 @@ function toLocation(l) {
 // doesn't change with the code, so old entries would otherwise keep being served.
 export const V2_DATA_TAG = "v2-data";
 const CACHE = { revalidate: 86400, tags: [V2_DATA_TAG] };
-const DATA_VERSION = "6";
+const DATA_VERSION = "11";
 
 export const getV2Listings = unstable_cache(
   async () => ((await getListings()) ?? []).map(toListing),
@@ -90,7 +96,11 @@ export const getV2Events = unstable_cache(
     const shows = new Map(listings.map((l) => [l.Event, l]));
     return (events ?? []).map((e) => {
       const show = e.relatedShow ? shows.get(e.relatedShow) : null;
-      return { ...toEvent(e), imageUrl: show?.eventImageUrl ?? null, showUrl: show?.url ?? null };
+      return {
+        ...toEvent(e),
+        imageUrl: show?.eventImageUrl ?? null,
+        showUrl: show?.url ?? null,
+      };
     });
   },
   ["v2-events", DATA_VERSION],
@@ -194,6 +204,11 @@ const getV2ShowExtras = unstable_cache(
           description: extractPortableTextContent(item.Notes).replace(/\+\+\+/g, "\n").trim(),
           locationAddress: item.locationAddress ?? null,
           locationUrl: item.locationUrl ?? null,
+          // The picture at the top of the show's page: a wide 3:2 crop of the original (around
+          // its hotspot), as eventImageUrl is already cut to a small square for the cards
+          heroUrl: item.EventImageUpload?.asset
+            ? urlFor(item.EventImageUpload).width(1200).height(800).fit("crop").auto("format").url()
+            : null,
         },
       ])
     ),
@@ -211,6 +226,7 @@ export const getV2Show = cache(async (slug) => {
   return {
     ...item,
     description: extra.description ?? "",
+    heroUrl: extra.heroUrl ?? item.eventImageUrl,
     venue: item.locationName
       ? {
           name: item.locationName,

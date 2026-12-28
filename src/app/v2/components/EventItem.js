@@ -4,6 +4,7 @@ import { ExternalLink, NewTab, ViewInMapButton } from "./ItemActions";
 import AddToCalendar from "./AddToCalendar";
 import { eventOptions } from "../lib/calendar";
 import { arial, eventDate } from "../lib/format";
+import { linkifyText } from "@/utils/linkifyText";
 
 // Events that belong to an exhibition show its image, laid out like ExhibitionItem:
 // a 150px thumbnail beside the text from tablet width up, full bleed above it on phones.
@@ -34,9 +35,12 @@ export default function EventItem({ item, showRelated = true, onViewInMap, headi
         />
       </div>
       {showRelated && item.relatedShow && (
-        <Link href={`/v2/show/${item.relatedShowSlug}`} className="hover:underline">
-          Part of: {item.relatedShow}
-        </Link>
+        <p>
+          Part of:{" "}
+          <Link href={`/v2/show/${item.relatedShowSlug}`} className="underline">
+            {item.relatedShow}
+          </Link>
+        </p>
       )}
       <AddToCalendar options={eventOptions(item)} name={item.title}>{eventDate(item)}</AddToCalendar>
       {item.locationName && (
@@ -45,6 +49,7 @@ export default function EventItem({ item, showRelated = true, onViewInMap, headi
           <span>{item.locationName}</span>
         </Link>
       )}
+      {item.note && <p className="max-w-full leading-[1.4] [overflow-wrap:anywhere]">{linkifyText(item.note)}</p>}
       {/* Pushed to the bottom, level with the thumbnail's bottom edge from tablet width up */}
       {onViewInMap && (
         <div className="mt-auto">

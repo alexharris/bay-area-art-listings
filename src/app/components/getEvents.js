@@ -15,6 +15,9 @@ export default async function getEvents() {
       *[_type == "event" && date >= $today && defined(coalesce(Location._ref, listing->Location._ref)) && Location->hideFromSite != true && listing->Location->hideFromSite != true] | order(date asc) {
         _id, title, date, time, note, url,
         "relatedShow": listing->Event,
+        "relatedShowStart": listing->StartDate,
+        "relatedShowTags": listing->tags,
+        "relatedShowSfawUrl": listing->sfawUrl,
         "locationName": coalesce(Location->Name, listing->Location->Name),
         "locationAddress": coalesce(Location->Address, listing->Location->Address),
         "locationCity": coalesce(Location->City, listing->Location->City),

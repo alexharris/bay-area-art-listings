@@ -66,8 +66,9 @@ async function copyText(text) {
 // The system share sheet wherever the browser has one (iPhone, iPad, Mac Safari and
 // Chrome), as on the live site; elsewhere the link is copied, with a "Link copied" note.
 // `path` is the item's own page, whose preview tags give iMessage and other apps its
-// title, dates and image.
-export function ShareButton({ title, path }) {
+// title, dates and image. `noteBeside` puts the note to the button's left instead of above
+// it, for a button in the top-right corner, where it would be cut off.
+export function ShareButton({ title, path, noteBeside = false }) {
   const [note, setNote] = useState("");
   const [visible, setVisible] = useState(false);
   const timer = useRef();
@@ -103,7 +104,7 @@ export function ShareButton({ title, path }) {
       <span
         role="status"
         aria-live="polite"
-        className={`pointer-events-none absolute bottom-full left-1/2 mb-[2px] -translate-x-1/2 whitespace-nowrap rounded bg-gray-800 px-2 py-1 text-xs text-white transition-opacity ${visible ? "opacity-100" : "opacity-0"}`}
+        className={`pointer-events-none absolute ${noteBeside ? "right-full top-1/2 mr-[2px] -translate-y-1/2" : "bottom-full left-1/2 mb-[2px] -translate-x-1/2"} whitespace-nowrap rounded bg-gray-800 px-2 py-1 text-xs text-white transition-opacity ${visible ? "opacity-100" : "opacity-0"}`}
       >
         {note}
       </span>

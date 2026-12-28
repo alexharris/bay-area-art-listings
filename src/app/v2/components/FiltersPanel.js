@@ -2,14 +2,25 @@
 
 import { arial, TAB_FILTERS, FEATURED_FILTERS } from "../lib/format";
 
-// Replaces the list while FILTERS is open: the featured-program chips (Further Triennial,
-// SF Art Week), then County and Filters columns (Locations has no Filters column). Selected options are underlined.
+// Replaces the list while FILTERS is open: County and Filters columns (Locations has no
+// Filters column), with the featured programs (Further Triennial, SF Art Week) in yellow at
+// the top of the Filters one. Selected options are underlined.
 export default function FiltersPanel({ tab, base, counties, county, setCounty, active, toggle, ctx }) {
-  const isExhibitions = tab === "exhibitions";
   return (
-    <div className="flex flex-col gap-[43px] pb-6">
-      {isExhibitions && (
-        <div className="flex flex-wrap gap-[16px]">
+    // Phones: the filters column is the wider one, so the yellow labels fit on one line
+    <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-[22px] pb-6 lg:grid-cols-2">
+      <Column heading="COUNTY">
+        {counties.map((c) => (
+          <Option key={c} selected={county === c} onClick={() => setCounty(county === c ? "" : c)}>
+            {c}
+          </Option>
+        ))}
+      </Column>
+
+      {TAB_FILTERS[tab].length > 0 && (
+        <Column heading="FILTERS">
+          {/* Featured programs, in yellow. The box reaches 8px to the left so its text
+              lines up with the other filters, and is a row high so the rows do too. */}
           {FEATURED_FILTERS.map((f) => {
             const count = base.filter(f.test).length;
             const on = active.includes(f.key);
@@ -20,50 +31,35 @@ export default function FiltersPanel({ tab, base, counties, county, setCounty, a
                 aria-pressed={on}
                 onClick={() => toggle(f.key)}
                 disabled={count === 0 && !on}
-                className={`${arial} h-[27px] rounded-[10px] bg-[#edcf25] px-[15px] text-[16px] disabled:cursor-not-allowed disabled:opacity-40 ${on ? "underline" : ""}`}
+                className={`${arial} -ml-[8px] h-[24px] whitespace-nowrap rounded-[8px] bg-[#edcf25] px-[8px] text-[16px] disabled:cursor-not-allowed disabled:opacity-40 ${on ? "underline" : "hover:underline"}`}
               >
                 {f.label} ({count})
               </button>
             );
           })}
-        </div>
-      )}
-
-      <div className="grid grid-cols-2 gap-x-[22px]">
-        <Column heading="COUNTY">
-          {counties.map((c) => (
-            <Option key={c} selected={county === c} onClick={() => setCounty(county === c ? "" : c)}>
-              {c}
-            </Option>
-          ))}
+          {TAB_FILTERS[tab].map((f) => {
+            const count = base.filter((i) => f.test(i, ctx)).length;
+            const selected = active.includes(f.key);
+            return (
+              <Option
+                key={f.key}
+                selected={selected}
+                disabled={count === 0 && !selected}
+                onClick={() => toggle(f.key)}
+              >
+                {f.label} ({count})
+              </Option>
+            );
+          })}
         </Column>
-
-        {TAB_FILTERS[tab].length > 0 && (
-          <Column heading="FILTERS">
-            {TAB_FILTERS[tab].map((f) => {
-              const count = base.filter((i) => f.test(i, ctx)).length;
-              const selected = active.includes(f.key);
-              return (
-                <Option
-                  key={f.key}
-                  selected={selected}
-                  disabled={count === 0 && !selected}
-                  onClick={() => toggle(f.key)}
-                >
-                  {f.label} ({count})
-                </Option>
-              );
-            })}
-          </Column>
-        )}
-      </div>
+      )}
     </div>
   );
 }
 
 function Column({ heading, children }) {
   return (
-    <div className="flex flex-col items-start gap-[16px]">
+    <div className="flex flex-col items-start gap-[8px]">
       <p className={`${arial} text-[12px] font-bold`}>{heading}</p>
       {children}
     </div>
