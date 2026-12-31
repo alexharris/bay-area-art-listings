@@ -13,7 +13,7 @@ const iconButton = "flex size-[32px] items-center justify-center rounded-full ho
 export const STAR_PATH =
   "M10 1.66667L12.575 6.88333L18.3333 7.725L14.1667 11.7833L15.15 17.5167L10 14.8083L4.85 17.5167L5.83333 11.7833L1.66667 7.725L7.425 6.88333L10 1.66667Z";
 
-// Stars an exhibition on this device (see lib/stars). The Starred button (in the FILTERS
+// Stars an exhibition, event or venue on this device (see lib/stars). The Starred button (in the FILTERS
 // pane on phones) lists them. Filled in yellow; outline until stored stars have loaded.
 // The yellow is too pale against white (1.6:1) to show the state alone (WCAG 1.4.11),
 // so a starred star's outline is also drawn heavier.

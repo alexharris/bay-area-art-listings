@@ -4,7 +4,7 @@ import DetailShell, { SectionHeading } from "../../components/DetailShell";
 import VenueDetails, { WeeklyHours } from "../../components/VenueDetails";
 import ExhibitionItem from "../../components/ExhibitionItem";
 import AddToCalendar from "../../components/AddToCalendar";
-import { NewTab } from "../../components/ItemActions";
+import { NewTab, StarButton } from "../../components/ItemActions";
 import { eventOptions } from "../../lib/calendar";
 import { getV2Location, getV2VenuePoints } from "../../lib/data";
 import { arial, eventDate, isOpenToday, weeklyHours } from "../../lib/format";
@@ -39,7 +39,17 @@ export default async function V2LocationPage({ params }) {
   return (
     <>
     <JsonLd data={venueLd(location)} />
-    <DetailShell backHref="/v2/locations" venuePoint={point} points={points} mapLabel="Location">
+    <DetailShell
+      backHref="/v2/locations"
+      venuePoint={point}
+      points={points}
+      mapLabel="Location"
+      actions={
+        <div className="-mr-[5px] flex shrink-0">
+          <StarButton id={location._id} name={location.name} />
+        </div>
+      }
+    >
       <div className="flex flex-col gap-[22px]">
         <h1 className={`${arial} max-w-[470px] text-[24px] font-bold leading-[1.2]`}>{location.name}</h1>
 
@@ -67,7 +77,8 @@ export default async function V2LocationPage({ params }) {
                 repeat the page's own */}
             <ul className={`${arial} flex flex-col rounded-[10px] border border-[#e3e3e3] bg-white px-[12px] text-[16px]`}>
               {location.events.map((e) => (
-                <li key={e._id} className="flex flex-col items-start gap-[4px] border-t border-[#e3e3e3] py-[12px] leading-[1.2] first:border-t-0">
+                <li key={e._id} className="flex items-start justify-between gap-[12px] border-t border-[#e3e3e3] py-[12px] leading-[1.2] first:border-t-0">
+                  <div className="flex min-w-0 flex-col items-start gap-[4px]">
                   <h3>
                     {e.url ? (
                       <a href={e.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
@@ -87,6 +98,11 @@ export default async function V2LocationPage({ params }) {
                       <p className="text-[#6b6b6b]">Part of: {e.relatedShow}</p>
                     ))}
                   <AddToCalendar options={eventOptions(e)} name={e.title}>{eventDate(e)}</AddToCalendar>
+                  </div>
+                  {/* Pulled in by the button's padding, level with the title */}
+                  <div className="-mr-[5px] -mt-[7px] shrink-0">
+                    <StarButton id={e._id} name={e.title} />
+                  </div>
                 </li>
               ))}
             </ul>

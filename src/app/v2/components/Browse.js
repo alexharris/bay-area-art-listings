@@ -29,6 +29,7 @@ const KINDS = {
     // Solid (open) only once the show has opened and the venue is open today
     point: (i) => i.locationGeolocation && { name: i.locationName, slug: i.locationSlug, open: i.StartDate <= todayLA() && isOpenToday(i.locationHours), ...i.locationGeolocation },
     empty: "No exhibitions match.",
+    noStars: "No starred exhibitions yet. Click the star on an exhibition to add it.",
     Item: ExhibitionItem,
     listGap: "gap-[10px]",
   },
@@ -39,6 +40,7 @@ const KINDS = {
     // Solid (open) only for an event happening today
     point: (i) => i.locationGeolocation && { name: i.locationName, slug: i.locationSlug, open: i.date === todayLA(), ...i.locationGeolocation },
     empty: "No events match.",
+    noStars: "No starred events yet. Click the star on an event to add it.",
     Item: EventItem,
     listGap: "gap-[10px]",
   },
@@ -47,6 +49,7 @@ const KINDS = {
     searchText: (i) => [i.name, i.address],
     point: (i) => i.geolocation && { name: i.name, slug: i.slug, open: i.hasCurrentShows && isOpenToday(i.hours), inactive: !i.hasShows, ...i.geolocation },
     empty: "No locations match.",
+    noStars: "No starred locations yet. Click the star on a location to add it.",
     Item: LocationItem,
     listGap: "gap-[10px]",
   },
@@ -146,8 +149,8 @@ export default function Browse({ initialTab, data }) {
   );
 
   // Stars matter only while the Starred filter is on or its count is showing, so starring
-  // a show otherwise doesn't re-filter the list or redraw the map
-  const starred = useStarredIds(tab === "exhibitions" && (active.includes("starred") || panel === "filters"));
+  // something otherwise doesn't re-filter the list or redraw the map
+  const starred = useStarredIds(active.includes("starred") || panel === "filters");
   const filterCtx = useMemo(() => ({ starred }), [starred]);
 
   const visible = useMemo(() => {
@@ -180,7 +183,12 @@ export default function Browse({ initialTab, data }) {
     setMapTarget(null);
   }
 
-  const togglePanel = (name) => setPanel((p) => (p === name ? null : name));
+  // Phones: the search box and the panes take turns, so opening one closes the other. A
+  // search already applied stays on (it has its own chip).
+  const togglePanel = (name) => {
+    setMobileSearchOpen(false);
+    setPanel((p) => (p === name ? null : name));
+  };
   const setDate = (preset, range) => {
     setDatePreset(preset);
     setDateRange(range);
@@ -188,7 +196,6 @@ export default function Browse({ initialTab, data }) {
   const calendarProps = {
     open: panel === "calendar",
     onClick: () => togglePanel("calendar"),
-    disabled: !hasDates,
   };
 
   // Stable, so the memoized list below doesn't redraw for it. isDesktop is read through a
@@ -289,8 +296,8 @@ export default function Browse({ initialTab, data }) {
           className="sticky top-0 z-[1001] -mx-2 -mt-[12px] flex flex-col bg-white px-2 transition-transform duration-[450ms] will-change-transform motion-reduce:transition-none lg:static lg:z-auto lg:mx-0 lg:mt-0 lg:px-0 lg:transition-none lg:will-change-auto"
         >
         <div ref={navRef} className="flex flex-col gap-[13px] pb-[13px] pt-[12px] lg:pt-0">
-        {/* Tabs. The active one is filled in its section's colour, like its map dots. */}
-        <nav className={`${arial} flex h-[30px] w-full items-center justify-start text-[16px] min-[360px]:gap-[4px]`}>
+        {/* Tabs. The active one's shape is filled in its section's colour, like its map dots. */}
+        <nav className={`${arial} flex h-[30px] w-full items-center justify-between gap-[12px] text-[14px] min-[360px]:text-[16px] lg:justify-start lg:gap-[21px]`}>
           {TABS.map((t) => {
             // Search, county and dates carry across tabs, so their links keep them
             const href = t.href + writeFilterParams({ query, county, active: [], datePreset, dateRange, hasDates: t.key !== "locations" });
@@ -307,25 +314,25 @@ export default function Browse({ initialTab, data }) {
                 document.title = t.title;
               }}
               aria-current={t.key === tab ? "page" : undefined}
-              style={t.key === tab ? { backgroundColor: SECTION_COLORS[t.key].open } : undefined}
-              className={`flex h-[30px] items-center rounded-[10px] px-[7px] min-[360px]:px-[10px] ${t.key === tab ? "text-white" : "[@media(hover:hover)]:hover:bg-[#f5f5f5]"}`}
+              className={`flex h-[30px] items-center gap-[5px] ${t.key === tab ? "" : "hover:underline"}`}
             >
+              <TabShape tab={t.key} active={t.key === tab} />
               {t.label}
             </a>
             );
           })}
         </nav>
 
-        <DashedRule />
-
+        {/* The filter bar, in the pale version of the section's colour (its closed-today map
+            dots). On phones the negative margins take it to the screen's edges. */}
+        <div style={{ backgroundColor: SECTION_COLORS[tab].bar }} className="-mx-2 -mb-[13px] px-2 py-[13px] lg:mx-0 lg:px-[13px]">
         {/* Desktop: search box, filters, calendar, starred */}
-        <div className="relative hidden items-center justify-between gap-[24px] lg:flex lg:pr-[13px]">
+        <div className="relative hidden items-center justify-between gap-[24px] lg:flex">
           <SearchBox query={query} setQuery={setQuery} />
           <FiltersButton open={panel === "filters"} onClick={() => togglePanel("filters")} />
-          <CalendarButton {...calendarProps} />
+          {hasDates && <CalendarButton {...calendarProps} />}
           <StarredButton
             on={active.includes("starred")}
-            disabled={tab !== "exhibitions"}
             onClick={() => {
               setPanel(null); // so the list it changes is showing
               toggleFilter("starred");
@@ -342,45 +349,45 @@ export default function Browse({ initialTab, data }) {
           </button>
         </div>
 
-        {/* Mobile: filters, search, calendar, map/list toggle */}
+        {/* Mobile: filters, search, calendar, list/map toggle */}
         <div className="flex flex-col gap-[13px] lg:hidden">
           <div className="flex h-[30px] items-center justify-between">
-            <div className={`${arial} flex items-center gap-[16px] text-[12px]`}>
+            <div className={`${arial} flex items-center gap-[10px] text-[11px] min-[360px]:gap-[16px] min-[360px]:text-[12px]`}>
               <FiltersButton open={panel === "filters"} onClick={() => togglePanel("filters")} />
               <button
                 type="button"
                 aria-expanded={mobileSearchOpen}
-                onClick={() => setMobileSearchOpen((o) => !o)}
-                className={`-mx-[8px] flex h-[25px] items-center gap-[2px] rounded-[10px] px-[8px] [@media(hover:hover)]:hover:bg-[#f5f5f5] ${mobileSearchOpen ? "bg-[#f5f5f5]" : ""}`}
+                onClick={() => {
+                  setPanel(null);
+                  setMobileSearchOpen((o) => !o);
+                }}
+                className={`-mx-[8px] flex h-[25px] shrink-0 items-center gap-[5px] rounded-[10px] px-[8px] [@media(hover:hover)]:hover:bg-[#f5f5f5] ${mobileSearchOpen ? "bg-[#f5f5f5]" : ""}`}
               >
                 SEARCH
                 <img src="/v2/icons/search-round.svg" alt="" width={14} height={14} />
               </button>
-              <CalendarButton {...calendarProps} />
+              {hasDates && <CalendarButton {...calendarProps} />}
             </div>
-            <button
-              type="button"
-              onClick={() => {
+            <ViewToggle
+              map={mobileMap}
+              color={SECTION_COLORS[tab].open}
+              setMap={(m) => {
                 setPanel(null);
-                setMobileMap((m) => !m);
+                setMobileMap(m);
               }}
-              className={`${arial} h-[30px] w-[94px] rounded-[10px] bg-[#f5f5f5] text-[12px]`}
-            >
-              {mobileMap ? "List View" : "Map View"}
-            </button>
+            />
           </div>
           {mobileSearchOpen && <SearchBox query={query} setQuery={setQuery} autoFocus onSubmitOnly />}
         </div>
         </div>
+        </div>
 
         {chips.length > 0 && !panel && (
-          <div className="flex flex-col gap-[13px] pb-[13px]">
-            <DashedRule />
+          <div className="flex flex-col gap-[13px] pt-[13px]">
             <ActiveChips chips={chips} onClear={clearAll} count={visible.length} tab={tab} />
+            <DashedRule />
           </div>
         )}
-
-        <DashedRule />
         </div>
 
         {/* Desktop: the layout's map. Phones: inline here, when toggled to Map View;
@@ -438,7 +445,7 @@ export default function Browse({ initialTab, data }) {
               items={visible}
               kind={kind}
               viewInMap={viewInMap}
-              empty={active.includes("starred") && starred.size === 0 ? "No starred exhibitions yet. Click the star on an exhibition to add it." : kind.empty}
+              empty={active.includes("starred") && !items.some((i) => starred.has(i._id)) ? kind.noStars : kind.empty}
             />
           )}
         </div>
@@ -708,7 +715,7 @@ function SearchBox({ query, setQuery, autoFocus, onSubmitOnly }) {
         if (onSubmitOnly) setQuery(draft);
         e.currentTarget.querySelector("input")?.blur(); // closes the phone keyboard
       }}
-      className="relative flex h-[30px] w-full items-center rounded-[10px] border border-[#8a8a8a] lg:min-w-0 lg:flex-1"
+      className="relative flex h-[30px] w-full items-center rounded-[10px] border border-[#8a8a8a] bg-white lg:min-w-0 lg:flex-1"
     >
       <img src="/v2/icons/search.svg" alt="" width={13} height={14} className="absolute left-[9px]" />
       <label className="contents">
@@ -731,13 +738,27 @@ function SearchBox({ query, setQuery, autoFocus, onSubmitOnly }) {
   );
 }
 
+// The shape beside each tab: light grey, or its section's colour while the tab is active
+const TAB_SHAPES = {
+  exhibitions: <rect x="0.5" y="0.5" width="11" height="11" />,
+  events: <circle cx="6" cy="6" r="6" />,
+  locations: <path d="M6 0.5L12 11.5H0Z" />,
+};
+function TabShape({ tab, active }) {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" className="shrink-0" fill={active ? SECTION_COLORS[tab].open : "#D4D4D4"}>
+      {TAB_SHAPES[tab]}
+    </svg>
+  );
+}
+
 function FiltersButton({ open, onClick }) {
   return (
     <button
       type="button"
       aria-expanded={open}
       onClick={onClick}
-      className={`${arial} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[5px] rounded-[10px] px-[8px] text-[12px] [@media(hover:hover)]:hover:bg-[#f5f5f5] ${open ? "bg-[#f5f5f5]" : ""}`}
+      className={`${arial} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[5px] rounded-[10px] px-[8px] text-[11px] min-[360px]:text-[12px] [@media(hover:hover)]:hover:bg-[#f5f5f5] ${open ? "bg-[#f5f5f5]" : ""}`}
     >
       FILTERS
       <img src="/v2/icons/filters.svg" alt="" width={15} height={12} />
@@ -746,35 +767,55 @@ function FiltersButton({ open, onClick }) {
 }
 
 // Desktop only: turns the Starred filter on and off (phones have it in the Filters pane).
-// Only exhibitions can be starred, so it's disabled on the other tabs. The star is filled
-// while it's on, like the ones on the cards.
-function StarredButton({ on, onClick, disabled }) {
+// Like the shared filters, it stays on across tabs. The star is filled while it's on, like
+// the ones on the cards.
+function StarredButton({ on, onClick }) {
   return (
     <button
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      disabled={disabled}
-      className={`${arial} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[5px] rounded-[10px] px-[8px] text-[12px] disabled:cursor-not-allowed disabled:opacity-40 [@media(hover:hover)]:enabled:hover:bg-[#f5f5f5] ${on ? "bg-[#f5f5f5]" : ""}`}
+      className={`${arial} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[5px] rounded-[10px] px-[8px] text-[12px] [@media(hover:hover)]:hover:bg-[#f5f5f5] ${on ? "bg-[#f5f5f5]" : ""}`}
     >
       STARRED
-      <svg width={18} height={18} viewBox="0 0 20 20" aria-hidden="true">
+      <svg width={16} height={16} viewBox="1 1 18 18" aria-hidden="true">
         <path d={STAR_PATH} fill={on ? "#EDCF25" : "none"} stroke="#1E1E1E" strokeWidth={1.1} strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </button>
   );
 }
 
-// Opens the date range pane. Venues have no dates, so it's disabled on Locations. The
+// Phones: switches between the list and the map. The one showing is filled in
+// the section's colour.
+function ViewToggle({ map, setMap, color }) {
+  const segment = (on) => `flex h-[30px] w-[34px] items-center min-[360px]:w-[38px] justify-center rounded-[10px] ${on ? "text-white" : "text-black"}`;
+  const fill = (on) => (on ? { backgroundColor: color } : undefined);
+  const icon = { width: 16, height: 16, fill: "none", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
+  return (
+    <div role="group" aria-label="View" className="flex shrink-0 rounded-[10px] bg-[#f5f5f5]">
+      <button type="button" aria-label="List view" aria-pressed={!map} onClick={() => setMap(false)} className={segment(!map)} style={fill(!map)}>
+        <svg {...icon} viewBox="0 0 14 14">
+          <path d="M4.5 2.5H13M4.5 7H13M4.5 11.5H13M1 2.5H1.5M1 7H1.5M1 11.5H1.5" />
+        </svg>
+      </button>
+      <button type="button" aria-label="Map view" aria-pressed={map} onClick={() => setMap(true)} className={segment(map)} style={fill(map)}>
+        <svg {...icon} viewBox="0 0 14 14">
+          <path d="M9.36 3.45L4.64 1.09L0.5 3.45V12.91L4.64 10.55M9.36 3.45L13.5 1.09V10.55L9.36 12.91L4.64 10.55M4.64 10.55V1.09M9.36 12.91V3.45" />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
+// Opens the date range pane. Venues have no dates, so Locations doesn't have it. The
 // dates chosen show as a chip below, not here.
-function CalendarButton({ open, onClick, disabled }) {
+function CalendarButton({ open, onClick }) {
   return (
     <button
       type="button"
       aria-expanded={open}
       onClick={onClick}
-      disabled={disabled}
-      className={`${arial} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[9px] rounded-[10px] px-[8px] text-[12px] disabled:cursor-not-allowed disabled:opacity-40 [@media(hover:hover)]:enabled:hover:bg-[#f5f5f5] ${open ? "bg-[#f5f5f5]" : ""}`}
+      className={`${arial} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[5px] rounded-[10px] px-[8px] text-[11px] min-[360px]:text-[12px] [@media(hover:hover)]:hover:bg-[#f5f5f5] ${open ? "bg-[#f5f5f5]" : ""}`}
     >
       CALENDAR
       <img src="/v2/icons/calendar.svg" alt="" width={15} height={17} />

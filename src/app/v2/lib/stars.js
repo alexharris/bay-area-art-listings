@@ -1,10 +1,10 @@
 "use client";
 
-// Starred exhibitions, kept in localStorage under the same key as the current site's
-// FavoritesContext, so stars carry over between the two.
+// Starred exhibitions, events and venues (one list of Sanity ids), kept in localStorage under the same key as the current site's
+// FavoritesContext, so exhibition stars carry over between the two (it ignores the other ids).
 //
-// A tiny store rather than a React context: with a context, starring one show re-rendered
-// every card and star on the page. Here each StarButton re-renders only when its own show
+// A tiny store rather than a React context: with a context, starring one item re-rendered
+// every card and star on the page. Here each StarButton re-renders only when its own item
 // changes, and the list only listens while the Starred filter can use it.
 import { useSyncExternalStore } from "react";
 

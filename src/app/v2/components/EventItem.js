@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { card, imageCardFromTablet, cardImageFromTablet, cardTextFromTablet } from "./Card";
-import { ExternalLink, NewTab, ViewInMapButton } from "./ItemActions";
+import { ExternalLink, NewTab, StarButton, ViewInMapButton } from "./ItemActions";
 import AddToCalendar from "./AddToCalendar";
 import { eventOptions } from "../lib/calendar";
 import { arial, eventDate } from "../lib/format";
@@ -51,11 +51,13 @@ export default function EventItem({ item, showRelated = true, onViewInMap, headi
       )}
       {item.note && <p className="max-w-full leading-[1.4] [overflow-wrap:anywhere]">{linkifyText(item.note)}</p>}
       {/* Pushed to the bottom, level with the thumbnail's bottom edge from tablet width up */}
-      {onViewInMap && (
-        <div className="mt-auto">
-          <ViewInMapButton onClick={onViewInMap} name={item.title} />
+      <div className="mt-auto flex items-center gap-[10px]">
+        {/* Pulled in by the button's padding, so the star lines up with the text */}
+        <div className="-mx-[5px]">
+          <StarButton id={item._id} name={item.title} />
         </div>
-      )}
+        {onViewInMap && <ViewInMapButton onClick={onViewInMap} name={item.title} />}
+      </div>
     </div>
   );
   if (!image) return <div className={card}>{text}</div>;

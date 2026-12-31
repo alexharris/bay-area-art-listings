@@ -60,14 +60,14 @@ export function instagramHandle(value) {
   return handle && /^[\w.]+$/.test(handle) ? handle : null;
 }
 
-// Each section's colour: its active tab, and its dots on the map. `open` is for open today
+// Each section's colour: the shape on its active tab, and its dots on the map. `open` is for open today
 // (or an event today), `closed` a paler tint of it. The pair is at least 2:1 apart in
-// lightness, so it shows without colour vision too, and white text on `open` is at
-// least 4.5:1 (WCAG 1.4.3).
+// lightness, so it shows without colour vision too. `bar` is the filter bar's background,
+// lighter still: on the map it would be hard to tell from the grey dots.
 export const SECTION_COLORS = {
-  exhibitions: { open: "#DB1F1F", closed: "#F5A9A6" },
-  events: { open: "#008837", closed: "#96D4AB" },
-  locations: { open: "#0057E0", closed: "#9DC0F7" },
+  exhibitions: { open: "#DB1F1F", closed: "#F9C9C7", bar: "#FDE9E8" },
+  events: { open: "#008837", closed: "#BDE5CA", bar: "#E4F5EA" },
+  locations: { open: "#0057E0", closed: "#C3D9FB", bar: "#E7F0FE" },
 };
 
 // The dots for a map whose legend says Exhibition, Event or Location
@@ -87,13 +87,15 @@ function daysUntil(dateString) {
   return Math.ceil(ms / 86400000);
 }
 
+// On every tab. ctx.starred: this device's starred ids (see lib/stars), passed in by Browse
+const STARRED = { key: "starred", label: "Starred", test: (i, ctx) => ctx.starred.has(i._id) };
+
 export const EXHIBITION_FILTERS = [
   { key: "hasEvents", label: "Has Events", test: (l) => l.openingDates.some((d) => d >= todayLA()) },
   { key: "onViewToday", label: "On View Today", test: (l) => l.isOnViewToday },
   { key: "endingSoon", label: "Ending Soon", test: (l) => { const d = daysUntil(l.EndDate); return d >= 0 && d <= 7; } },
   { key: "comingUp", label: "Coming Up", test: (l) => l.StartDate > todayLA() },
-  // ctx.starred: this device's starred ids (see lib/stars), passed in by Browse
-  { key: "starred", label: "Starred", test: (l, ctx) => ctx.starred.has(l._id) },
+  STARRED,
 ];
 
 export const FURTHER = { key: "further", label: "Further Triennial", test: (l) => hasTag(l, "further2027") };
@@ -125,13 +127,15 @@ export const EVENT_FILTERS = [
   { key: "closings", label: "Closings", test: isClosing },
   { key: "talks", label: "Talks", test: isTalk },
   { key: "tours", label: "Tours", test: isTour },
+  STARRED,
 ];
 
-// The FILTERS column for each tab (Locations has none)
-export const TAB_FILTERS = { exhibitions: EXHIBITION_FILTERS, events: EVENT_FILTERS, locations: [] };
+// The FILTERS column for each tab
+export const TAB_FILTERS = { exhibitions: EXHIBITION_FILTERS, events: EVENT_FILTERS, locations: [STARRED] };
 
-// Every filter a tab offers, featured programs first
-export const filtersFor = (tab) => (TAB_FILTERS[tab].length > 0 ? [...FEATURED_FILTERS, ...TAB_FILTERS[tab]] : []);
+// Every filter a tab offers, featured programs first (venues don't belong to those)
+export const featuredFor = (tab) => (tab === "locations" ? [] : FEATURED_FILTERS);
+export const filtersFor = (tab) => [...featuredFor(tab), ...TAB_FILTERS[tab]];
 
 // Date ranges for the CALENDAR pane, mirroring the original app's "When" picker.
 // Ranges are inclusive YYYY-MM-DD strings in Pacific Time.
