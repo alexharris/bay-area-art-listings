@@ -144,7 +144,7 @@ export default function VenueMapClient({ points, fitKey = "", focus = null, targ
           // setStyle(), which ignores className, so the class (and its shadow) only showed
           // in dev, where StrictMode re-adds every marker
           className="venue-dot"
-          radius={target?.name === p.name || highlight === p.name ? 28 : 20}
+          radius={target?.name === p.name || highlight === p.name ? 14 : 10}
           pathOptions={
             highlight === p.name
               ? { color: colors.highlight, weight: 1, fillColor: colors.highlight, fillOpacity: 1 }
@@ -154,7 +154,7 @@ export default function VenueMapClient({ points, fitKey = "", focus = null, targ
           }
           eventHandlers={p.slug ? { click: () => router.push(`/v2/location/${p.slug}`) } : undefined}
         >
-          <Tooltip direction="top" offset={[0, target?.name === p.name || highlight === p.name ? -26 : -18]}>
+          <Tooltip direction="top" offset={[0, target?.name === p.name || highlight === p.name ? -13 : -9]}>
             {p.name}
           </Tooltip>
         </CircleMarker>

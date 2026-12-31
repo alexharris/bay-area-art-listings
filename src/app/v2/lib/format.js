@@ -76,7 +76,8 @@ export const DOT_COLORS = {
   highlight: "#E020F0", // the venue a page is about, or the "View in Map" one
 };
 const LABEL_SECTION = { Exhibition: "exhibitions", Event: "events", Location: "locations" };
-export const mapColors = (label) => ({ ...DOT_COLORS, ...SECTION_COLORS[LABEL_SECTION[label] ?? "locations"] });
+export const mapSection = (label) => LABEL_SECTION[label] ?? "locations";
+export const mapColors = (label) => ({ ...DOT_COLORS, ...SECTION_COLORS[mapSection(label)] });
 export const dotColor = (p, colors) => (p.inactive ? colors.inactive : p.open ? colors.open : colors.closed);
 
 // Exhibition filters shown in the FILTERS panel

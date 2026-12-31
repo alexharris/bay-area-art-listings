@@ -8,9 +8,11 @@ import EventItem from "./EventItem";
 import LocationItem from "./LocationItem";
 import FiltersPanel from "./FiltersPanel";
 import CalendarPanel from "./CalendarPanel";
+import SectionShape from "./SectionShape";
 import { STAR_PATH } from "./ItemActions";
 import { MapView, useIsDesktop } from "./MapFrame";
 import { useStarredIds } from "../lib/stars";
+import { peekReturnView, rememberUrl, rememberView, startView } from "../lib/returnView";
 import { PAGES } from "../lib/seo";
 import { arial, filtersFor, FEATURED_FILTERS, SECTION_COLORS, DATE_PRESETS, inDateRange, isOpenToday, todayLA } from "../lib/format";
 
@@ -63,21 +65,27 @@ export default function Browse({ initialTab, data }) {
   const tab = TABS.find((t) => t.href === pathname)?.key ?? initialTab;
   const items = data[tab];
   const kind = KINDS[tab];
-  const [query, setQuery] = useState("");
-  const [county, setCounty] = useState("");
+  // Coming Back from a show or venue page: open as it was left (see lib/returnView). The
+  // filters are then read from the URL here, not after the first render as on a page load,
+  // so the map doesn't take them for a change and move to fit the results.
+  const [restored] = useState(peekReturnView);
+  const [start] = useState(() => (restored ? readFilterParams(window.location.search, tab) : null));
+  const [query, setQuery] = useState(start?.query ?? "");
+  const [county, setCounty] = useState(start?.county ?? "");
   // Filter keys chosen on any tab. `active` is the ones this tab has, so a filter two tabs
   // share stays on when you switch, and one they don't is back when you return.
-  const [chosen, setChosen] = useState([]);
+  const [chosen, setChosen] = useState(start?.active ?? []);
   const active = useMemo(() => {
     const keys = filterKeysFor(tab);
     return chosen.filter((k) => keys.includes(k));
   }, [chosen, tab]);
   const [panel, setPanel] = useState(null); // "filters" | "calendar" | null
-  const [datePreset, setDatePreset] = useState("anytime");
-  const [dateRange, setDateRange] = useState(null); // { from, to } as YYYY-MM-DD
+  const [datePreset, setDatePreset] = useState(start?.datePreset ?? "anytime");
+  const [dateRange, setDateRange] = useState(start?.dateRange ?? null); // { from, to } as YYYY-MM-DD
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const [mobileMap, setMobileMap] = useState(false);
-  const [mapTarget, setMapTarget] = useState(null); // venue the map last flew to
+  const [mobileMap, setMobileMap] = useState(restored?.mobileMap ?? false);
+  const [mapTarget, setMapTarget] = useState(restored?.target ?? null); // venue the map last flew to
+  const [camera, setCamera] = useState(restored?.camera ?? null); // where to reopen the map
 
   // Search, county, dates and filters carry across tabs; the open pane is per tab
   const [shownTab, setShownTab] = useState(tab);
@@ -85,7 +93,16 @@ export default function Browse({ initialTab, data }) {
     setShownTab(tab);
     setPanel(null);
     setMapTarget(null);
+    setCamera(null);
   }
+
+  // Keep the view remembered as it changes (the map adds its own position)
+  useEffect(() => {
+    startView(restored);
+  }, [restored]);
+  useEffect(() => {
+    rememberView({ mobileMap, target: mapTarget });
+  }, [mobileMap, mapTarget]);
 
   // Filter state lives in the query string too, so any view can be shared or bookmarked.
   // Read once on load (before paint, so there's no flash of the unfiltered list), then
@@ -112,6 +129,7 @@ export default function Browse({ initialTab, data }) {
       if (url !== window.location.pathname + window.location.search + window.location.hash) {
         window.history.replaceState(window.history.state, "", url);
       }
+      rememberUrl();
     }, 250);
     return () => clearTimeout(t);
   }, [query, county, active, datePreset, dateRange, tab]);
@@ -181,6 +199,7 @@ export default function Browse({ initialTab, data }) {
   if (shownFit !== fitKey) {
     setShownFit(fitKey);
     setMapTarget(null);
+    setCamera(null);
   }
 
   // Phones: the search box and the panes take turns, so opening one closes the other. A
@@ -204,6 +223,7 @@ export default function Browse({ initialTab, data }) {
   const isDesktopRef = useRef(isDesktop);
   isDesktopRef.current = isDesktop;
   const viewInMap = useCallback((point) => {
+    setCamera(null);
     setMapTarget({ ...point, at: Date.now() }); // `at` re-triggers the fly for the same venue
     if (!isDesktopRef.current) {
       setMobileMap(true);
@@ -293,7 +313,7 @@ export default function Browse({ initialTab, data }) {
         <div
           ref={stickyRef}
           style={{ transitionTimingFunction: "cubic-bezier(0.2, 0.8, 0.2, 1)" }}
-          className="sticky top-0 z-[1001] -mx-2 -mt-[12px] flex flex-col bg-white px-2 transition-transform duration-[450ms] will-change-transform motion-reduce:transition-none lg:static lg:z-auto lg:mx-0 lg:mt-0 lg:px-0 lg:transition-none lg:will-change-auto"
+          className="group sticky top-0 z-[1001] -mx-2 -mt-[12px] flex flex-col bg-white px-2 transition-transform duration-[450ms] will-change-transform motion-reduce:transition-none lg:static lg:z-auto lg:mx-0 lg:mt-0 lg:px-0 lg:transition-none lg:will-change-auto"
         >
         <div ref={navRef} className="flex flex-col gap-[13px] pb-[13px] pt-[12px] lg:pt-0">
         {/* Tabs. The active one's shape is filled in its section's colour, like its map dots. */}
@@ -316,7 +336,7 @@ export default function Browse({ initialTab, data }) {
               aria-current={t.key === tab ? "page" : undefined}
               className={`flex h-[30px] items-center gap-[5px] ${t.key === tab ? "" : "hover:underline"}`}
             >
-              <TabShape tab={t.key} active={t.key === tab} />
+              <SectionShape section={t.key} color={t.key === tab ? undefined : "#D4D4D4"} />
               {t.label}
             </a>
             );
@@ -325,7 +345,7 @@ export default function Browse({ initialTab, data }) {
 
         {/* The filter bar, in the pale version of the section's colour (its closed-today map
             dots). On phones the negative margins take it to the screen's edges. */}
-        <div style={{ backgroundColor: SECTION_COLORS[tab].bar }} className="-mx-2 -mb-[13px] px-2 py-[13px] lg:mx-0 lg:px-[13px]">
+        <div style={{ backgroundColor: SECTION_COLORS[tab].bar }} className="relative -mx-2 -mb-[13px] px-2 py-[13px] lg:mx-0 lg:px-[13px]">
         {/* Desktop: search box, filters, calendar, starred */}
         <div className="relative hidden items-center justify-between gap-[24px] lg:flex">
           <SearchBox query={query} setQuery={setQuery} />
@@ -350,7 +370,7 @@ export default function Browse({ initialTab, data }) {
         </div>
 
         {/* Mobile: filters, search, calendar, list/map toggle */}
-        <div className="flex flex-col gap-[13px] lg:hidden">
+        <div className="lg:hidden">
           <div className="flex h-[30px] items-center justify-between">
             <div className={`${arial} flex items-center gap-[10px] text-[11px] min-[360px]:gap-[16px] min-[360px]:text-[12px]`}>
               <FiltersButton open={panel === "filters"} onClick={() => togglePanel("filters")} />
@@ -373,11 +393,18 @@ export default function Browse({ initialTab, data }) {
               color={SECTION_COLORS[tab].open}
               setMap={(m) => {
                 setPanel(null);
+                setCamera(null);
                 setMobileMap(m);
               }}
             />
           </div>
-          {mobileSearchOpen && <SearchBox query={query} setQuery={setQuery} autoFocus onSubmitOnly />}
+          {/* Drops down over the page rather than pushing it, so nothing below shifts when
+              it opens. Hidden while scrolling has slid the bar away. */}
+          {mobileSearchOpen && (
+            <div style={{ backgroundColor: SECTION_COLORS[tab].bar }} className="absolute inset-x-0 top-full z-10 px-2 pb-[13px] group-data-[nav-hidden]:hidden">
+              <SearchBox query={query} setQuery={setQuery} focusOnOpen onSubmitOnly onDone={() => setMobileSearchOpen(false)} />
+            </div>
+          )}
         </div>
         </div>
         </div>
@@ -396,6 +423,8 @@ export default function Browse({ initialTab, data }) {
           points={points}
           fitKey={fitKey}
           target={mapTarget}
+          camera={camera}
+          remember
           defaultLabel={{ exhibitions: "Exhibition", events: "Event", locations: "Location" }[tab]}
           mobile={mobileMap && !panel}
           className="mb-6 min-h-[400px] flex-1"
@@ -546,6 +575,7 @@ function useHideOnScrollDown(enabled) {
     const nav = navRef.current;
     let hidden = false;
     const apply = () => {
+      block.toggleAttribute("data-nav-hidden", hidden);
       block.style.transform = hidden ? `translate3d(0, -${nav.offsetHeight}px, 0)` : "";
     };
     const setNavHidden = (h) => {
@@ -598,6 +628,7 @@ function useHideOnScrollDown(enabled) {
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("scroll", onScroll);
       block.style.transform = "";
+      block.removeAttribute("data-nav-hidden");
       root.style.scrollPaddingTop = "";
     };
   }, [enabled]);
@@ -695,8 +726,14 @@ function PaneShell({ label, count, toMap, onClose, onReset, children }) {
 // onSubmitOnly (phones): the search applies when the keyboard's Search key is tapped,
 // which also closes the keyboard, rather than on every keystroke. The keyboard covers
 // most of the list while typing anyway, and redrawing it per letter made typing lag on
-// phones. Emptying the box still applies at once.
-function SearchBox({ query, setQuery, autoFocus, onSubmitOnly }) {
+// phones. Emptying the box still applies at once. onDone: called after a search, to close
+// the box (it covers the top of the results, and the search shows as a chip).
+// focusOnOpen: rather than autoFocus, which lets the browser scroll the page to the box.
+function SearchBox({ query, setQuery, focusOnOpen, onSubmitOnly, onDone }) {
+  const inputRef = useRef(null);
+  useLayoutEffect(() => {
+    if (focusOnOpen) inputRef.current.focus({ preventScroll: true });
+  }, [focusOnOpen]);
   const [draft, setDraft] = useState(query);
   // Follow changes made elsewhere (a removed chip, Clear All, another tab)
   const [seen, setSeen] = useState(query);
@@ -714,6 +751,7 @@ function SearchBox({ query, setQuery, autoFocus, onSubmitOnly }) {
         e.preventDefault();
         if (onSubmitOnly) setQuery(draft);
         e.currentTarget.querySelector("input")?.blur(); // closes the phone keyboard
+        onDone?.();
       }}
       className="relative flex h-[30px] w-full items-center rounded-[10px] border border-[#8a8a8a] bg-white lg:min-w-0 lg:flex-1"
     >
@@ -721,10 +759,10 @@ function SearchBox({ query, setQuery, autoFocus, onSubmitOnly }) {
       <label className="contents">
         <span className="sr-only">Search</span>
         <input
+          ref={inputRef}
           type="search"
           enterKeyHint="search"
           value={value}
-          autoFocus={autoFocus}
           onChange={(e) => {
             if (!onSubmitOnly) return setQuery(e.target.value);
             setDraft(e.target.value);
@@ -735,20 +773,6 @@ function SearchBox({ query, setQuery, autoFocus, onSubmitOnly }) {
         />
       </label>
     </form>
-  );
-}
-
-// The shape beside each tab: light grey, or its section's colour while the tab is active
-const TAB_SHAPES = {
-  exhibitions: <rect x="0.5" y="0.5" width="11" height="11" />,
-  events: <circle cx="6" cy="6" r="6" />,
-  locations: <path d="M6 0.5L12 11.5H0Z" />,
-};
-function TabShape({ tab, active }) {
-  return (
-    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" className="shrink-0" fill={active ? SECTION_COLORS[tab].open : "#D4D4D4"}>
-      {TAB_SHAPES[tab]}
-    </svg>
   );
 }
 

@@ -6,7 +6,9 @@ import maplibregl from "maplibre-gl";
 import { Protocol } from "pmtiles";
 import { layers, namedFlavor } from "@protomaps/basemaps";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { arial, dotColor, mapColors } from "../lib/format";
+import SectionShape from "./SectionShape";
+import { rememberView } from "../lib/returnView";
+import { arial, dotColor, mapColors, mapSection } from "../lib/format";
 
 // Self-hosted vector map. The Bay Area basemap is one PMTiles file in /public (cut from
 // OpenStreetMap by Protomaps, zooms 0-13; MapLibre draws past 13 by scaling the shapes),
@@ -22,7 +24,8 @@ import { arial, dotColor, mapColors } from "../lib/format";
 //     --exclude-layer=landuse --exclude-layer=landcover -o slim.pmtiles full.pmtiles
 //   # tile-join resets the file's bounds to the whole world; cut again to restore them
 //   pmtiles extract slim.pmtiles public/v2/map/bay-area.pmtiles --bbox=-123.1,36.9,-121.0,39.0
-// Same props as VenueMapClient (the Leaflet version), so VenueMap can switch between them.
+// Same props as VenueMapClient (the Leaflet version, which draws every marker round
+// and doesn't reopen where it was left), so VenueMap can switch between them.
 
 const SF = [-122.4194, 37.7749];
 
@@ -97,26 +100,64 @@ function holdBack(l) {
 // Data cut from bay-area.pmtiles; "buildings" also carries the address labels
 const UNUSED = new Set(["buildings", "landuse", "landcover"]);
 
+// Draws one marker (a shape with a soft shadow) and adds it to the map as an
+// image, once per look; returns its name. Square for exhibitions, circle for events,
+// triangle for venues, like the tabs. The square and triangle are sized to look about as
+// big as a circle of `radius`, and the triangle sits with its centre of mass on the venue.
+function markerImage(map, { section, color, radius }) {
+  const id = [section, color, radius].join("|");
+  if (map.hasImage(id)) return id;
+  const ratio = Math.max(2, Math.ceil(window.devicePixelRatio || 1));
+  const half = Math.ceil(radius * 1.35) + 8; // room for the triangle's tip and the shadow
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = half * 2 * ratio;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(ratio, ratio);
+  ctx.translate(half, half);
+  ctx.beginPath();
+  if (section === "exhibitions") {
+    const s = radius * 0.9;
+    ctx.rect(-s, -s, s * 2, s * 2);
+  } else if (section === "events") {
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  } else {
+    const h = radius * 1.95;
+    const w = h * 1.12;
+    ctx.moveTo(0, (-h * 2) / 3);
+    ctx.lineTo(w / 2, h / 3);
+    ctx.lineTo(-w / 2, h / 3);
+    ctx.closePath();
+  }
+  // Shadow sizes ignore the scale above
+  ctx.shadowColor = "rgba(0,0,0,0.45)";
+  ctx.shadowBlur = 4 * ratio;
+  ctx.shadowOffsetY = 1 * ratio;
+  ctx.fillStyle = color;
+  ctx.fill();
+  map.addImage(id, ctx.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: ratio });
+  return id;
+}
+
 // One GeoJSON feature per venue. `rank` orders the dots: grey at the bottom, then pale
 // (closed), then solid (open, so today's few aren't buried in a cluster), the "View in Map" target and
 // the page's own venue on top.
-function toGeoJSON(points, target, highlight, colors) {
+function toGeoJSON(map, points, target, highlight, label) {
+  const colors = mapColors(label);
+  const section = mapSection(label);
   return {
     type: "FeatureCollection",
     features: points.map((p) => {
       const isHighlight = highlight === p.name;
       const isTarget = target?.name === p.name;
+      const radius = isHighlight || isTarget ? 14 : 10;
       return {
         type: "Feature",
         geometry: { type: "Point", coordinates: [p.lng, p.lat] },
         properties: {
           name: p.name,
           slug: p.slug ?? "",
-          color: isHighlight ? colors.highlight : dotColor(p, colors),
-          // 1px dark grey border on every dot; the "View in Map" target gets a 2px black one
-          stroke: isTarget && !isHighlight ? "#000" : "#555",
-          strokeWidth: isTarget && !isHighlight ? 2 : 1,
-          radius: isHighlight || isTarget ? 28 : 20,
+          icon: markerImage(map, { section, color: isHighlight ? colors.highlight : dotColor(p, colors), radius }),
+          radius,
           rank: isHighlight ? 4 : isTarget ? 3 : p.inactive ? 0 : p.open ? 2 : 1,
         },
       };
@@ -143,7 +184,7 @@ function Legend({ points, highlight, defaultLabel }) {
     >
       {rows.map(([color, label]) => (
         <div key={label} className="flex items-start gap-[8px]">
-          <span className="mt-[1px] h-[14px] w-[14px] shrink-0 rounded-full" style={{ backgroundColor: color }} />
+          <SectionShape section={mapSection(defaultLabel)} color={color} size={14} className="mt-[1px]" />
           {label}
         </div>
       ))}
@@ -151,7 +192,7 @@ function Legend({ points, highlight, defaultLabel }) {
   );
 }
 
-export default function VenueMapGL({ points, fitKey = "", focus = null, target = null, highlight = null, defaultLabel = "Location" }) {
+export default function VenueMapGL({ points, fitKey = "", focus = null, target = null, highlight = null, defaultLabel = "Location", camera = null, remember = false }) {
   // The "View in Map" venue is marked like a detail page's own venue: large, purple and
   // named in the legend
   highlight = highlight ?? target?.name ?? null;
@@ -160,6 +201,8 @@ export default function VenueMapGL({ points, fitKey = "", focus = null, target =
   const mapRef = useRef(null);
   const hoverTip = useRef(null);
   const [loaded, setLoaded] = useState(false);
+  const rememberRef = useRef(remember);
+  rememberRef.current = remember;
 
   // Create the map once
   useEffect(() => {
@@ -167,8 +210,8 @@ export default function VenueMapGL({ points, fitKey = "", focus = null, target =
     const map = new maplibregl.Map({
       container: container.current,
       style: basemapStyle(),
-      center: focus ? [focus.lng, focus.lat] : SF,
-      zoom: focus ? Z.venue : Z.region,
+      center: camera?.center ?? (focus ? [focus.lng, focus.lat] : SF),
+      zoom: camera?.zoom ?? (focus ? Z.venue : Z.region),
       maxZoom: Z.max,
       maxBounds: BOUNDS,
       attributionControl: { compact: true },
@@ -183,41 +226,38 @@ export default function VenueMapGL({ points, fitKey = "", focus = null, target =
     map.getCanvas().setAttribute("aria-label", "Map of the venues listed. Arrow keys pan, plus and minus zoom. Every venue here is also in the list.");
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
     mapRef.current = map;
+    map.on("move", () => {
+      if (rememberRef.current) rememberView({ camera: { center: map.getCenter().toArray(), zoom: map.getZoom() } });
+    });
 
     map.on("load", () => {
-      map.addSource("venues", { type: "geojson", data: toGeoJSON([], null, null) });
-      // Soft shadow under each dot, like the Leaflet map's drop-shadow(0 1px 2px
-      // rgba(0,0,0,0.35)): a dark circle 5px wider than the dot, nudged 1.5px down, fading
-      // softly over its outer 8px (so the fade starts just under the dot's edge).
-      // circle-blur is a fraction of the radius, hence the division.
+      map.addSource("venues", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      // The markers, each an image in its section's shape (see markerImage), drawn even
+      // where they overlap
       map.addLayer({
-        id: "venue-shadow",
-        type: "circle",
+        id: "venue-markers",
+        type: "symbol",
         source: "venues",
-        layout: { "circle-sort-key": ["get", "rank"] },
-        paint: {
-          "circle-radius": ["+", ["get", "radius"], 5],
-          "circle-color": "#000",
-          "circle-opacity": 0.35,
-          "circle-blur": ["/", 8, ["+", ["get", "radius"], 5]],
-          "circle-translate": [0, 1.5],
+        layout: {
+          "icon-image": ["get", "icon"],
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
+          "symbol-sort-key": ["get", "rank"],
         },
       });
+      // Invisible circles over them, for hovering and clicking: an image's own hit area is
+      // its whole box, empty corners and shadow included. A little bigger than the markers,
+      // which are small to tap.
       map.addLayer({
         id: "venue-dots",
         type: "circle",
         source: "venues",
         layout: { "circle-sort-key": ["get", "rank"] },
-        paint: {
-          "circle-radius": ["get", "radius"],
-          "circle-color": ["get", "color"],
-          "circle-stroke-color": ["get", "stroke"],
-          "circle-stroke-width": ["get", "strokeWidth"],
-        },
+        paint: { "circle-radius": ["+", ["get", "radius"], 4], "circle-opacity": 0 },
       });
 
       // Name on hover, like the Leaflet tooltips
-      hoverTip.current = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 22, className: "venue-tip" });
+      hoverTip.current = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 14, className: "venue-tip" });
       map.on("mousemove", "venue-dots", (e) => {
         map.getCanvas().style.cursor = "pointer";
         const f = e.features[0];
@@ -254,7 +294,7 @@ export default function VenueMapGL({ points, fitKey = "", focus = null, target =
   // Dots
   useEffect(() => {
     if (!loaded) return;
-    mapRef.current.getSource("venues").setData(toGeoJSON(points, target, highlight, mapColors(defaultLabel)));
+    mapRef.current.getSource("venues").setData(toGeoJSON(mapRef.current, points, target, highlight, defaultLabel));
   }, [loaded, points, target, highlight, defaultLabel]);
 
   // Fit the results when what the list is narrowed to changes (county, filters, search,
@@ -284,6 +324,13 @@ export default function VenueMapGL({ points, fitKey = "", focus = null, target =
     map.flyTo({ center: [target.lng, target.lat], zoom: Math.max(map.getZoom(), Z.venue), duration: DURATION.target });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, target?.at]);
+
+  // Coming Back to a list page: return to where the map was left. Last, so it replaces
+  // any move the two effects above have just started.
+  useEffect(() => {
+    if (!loaded || !camera) return;
+    mapRef.current.flyTo({ ...camera, duration: DURATION.region });
+  }, [loaded, camera]);
 
   return (
     <div

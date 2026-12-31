@@ -71,21 +71,22 @@ export function MapFrame({ children }) {
 // when it's ""), focus
 // (centre on one venue), highlight (venue name drawn in purple) and target ("View in
 // Map" fly-to). defaultLabel names and colours the dots (what the page lists:
-// Exhibition, Event or Location). children are controls drawn over the map's top-left corner.
+// Exhibition, Event or Location). remember: note the map's position as it moves, for
+// coming Back to this page; camera: the position to reopen at then. children are controls drawn over the map's top-left corner.
 // Phones: drawn inline in a box with className, and only when `mobile` is true.
-export function MapView({ points, fitKey = "", focus = null, target = null, highlight = null, defaultLabel = "Location", mobile = true, className = "", children }) {
+export function MapView({ points, fitKey = "", focus = null, target = null, highlight = null, defaultLabel = "Location", camera = null, remember = false, mobile = true, className = "", children }) {
   const { setView, overlayEl, isDesktop } = useContext(MapControl);
 
   useEffect(() => {
-    if (isDesktop) setView({ points, fitKey, focus, target, highlight, defaultLabel });
-  }, [isDesktop, setView, points, fitKey, focus, target, highlight, defaultLabel]);
+    if (isDesktop) setView({ points, fitKey, focus, target, highlight, defaultLabel, camera, remember });
+  }, [isDesktop, setView, points, fitKey, focus, target, highlight, defaultLabel, camera, remember]);
 
   if (isDesktop) return overlayEl && children ? createPortal(children, overlayEl) : null;
   if (isDesktop === false && mobile) {
     return (
       <div className={`relative ${className}`}>
         <div className="absolute inset-0">
-          <VenueMap points={points} fitKey={fitKey} focus={focus} target={target} highlight={highlight} defaultLabel={defaultLabel} />
+          <VenueMap points={points} fitKey={fitKey} focus={focus} target={target} highlight={highlight} defaultLabel={defaultLabel} camera={camera} remember={remember} />
         </div>
         {children}
       </div>
