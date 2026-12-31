@@ -43,7 +43,7 @@ export default async function V2LocationPage({ params }) {
       <div className="flex flex-col gap-[22px]">
         <h1 className={`${arial} max-w-[470px] text-[24px] font-bold leading-[1.2]`}>{location.name}</h1>
 
-        <VenueDetails address={location.address} url={location.url} />
+        <VenueDetails address={location.address} url={location.url} instagram={location.instagram} />
 
         <section className="flex flex-col gap-[13px]">
           <SectionHeading>Exhibitions</SectionHeading>

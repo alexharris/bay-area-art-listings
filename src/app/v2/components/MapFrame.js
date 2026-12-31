@@ -70,7 +70,7 @@ export function MapFrame({ children }) {
 // list is narrowed to: the map fits the points when it changes, or shows the whole region
 // when it's ""), focus
 // (centre on one venue), highlight (venue name drawn in purple) and target ("View in
-// Map" fly-to). defaultLabel names the yellow dots in the legend (what the page lists:
+// Map" fly-to). defaultLabel names and colours the dots (what the page lists:
 // Exhibition, Event or Location). children are controls drawn over the map's top-left corner.
 // Phones: drawn inline in a box with className, and only when `mobile` is true.
 export function MapView({ points, fitKey = "", focus = null, target = null, highlight = null, defaultLabel = "Location", mobile = true, className = "", children }) {

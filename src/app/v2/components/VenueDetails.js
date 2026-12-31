@@ -2,10 +2,12 @@ import Link from "next/link";
 import { NewTab } from "./ItemActions";
 import { arial, todaysHours, weeklyHours, displayUrl, href } from "../lib/format";
 
-// Venue name (optional), address, website and today's hours (if given). `heading`: the
+// Venue name (optional), address, website, Instagram and today's hours (if given). `heading`: the
 // name is an h2 (the Locations list), so screen reader users can jump card to card.
-export default function VenueDetails({ name, nameHref, address, url, hours, gap = "", heading = false }) {
+export default function VenueDetails({ name, nameHref, address, url, instagram, hours, gap = "", heading = false }) {
   const today = todaysHours(hours);
+  // A few venues give their Instagram page as their website too: show it once
+  const website = instagram && /instagram\.com/i.test(url ?? "") ? null : url;
   const Name = heading ? "h2" : "p";
   return (
     <div className={`flex flex-col items-start ${gap} text-[16px]`}>
@@ -31,10 +33,18 @@ export default function VenueDetails({ name, nameHref, address, url, hours, gap 
           <span className="sr-only"> (directions, opens in new tab)</span>
         </a>
       )}
-      {url && (
-        <a href={href(url)} target="_blank" rel="noopener noreferrer" className={`${arial} flex items-start gap-[6px] leading-[1.4] hover:underline`}>
+      {website && (
+        <a href={href(website)} target="_blank" rel="noopener noreferrer" className={`${arial} flex items-start gap-[6px] leading-[1.4] hover:underline`}>
           <img src="/v2/icons/globe.svg" alt="" width={14} height={14} className="mt-[4px] shrink-0" />
-          <span className="min-w-0 [overflow-wrap:anywhere]">{displayUrl(url)}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">{displayUrl(website)}</span>
+          <NewTab />
+        </a>
+      )}
+      {instagram && (
+        <a href={`https://www.instagram.com/${instagram}/`} target="_blank" rel="noopener noreferrer" className={`${arial} flex items-start gap-[6px] leading-[1.4] hover:underline`}>
+          <img src="/v2/icons/instagram.svg" alt="" width={14} height={14} className="mt-[4px] shrink-0" />
+          <span className="min-w-0 [overflow-wrap:anywhere]">@{instagram}</span>
+          <span className="sr-only"> on Instagram</span>
           <NewTab />
         </a>
       )}

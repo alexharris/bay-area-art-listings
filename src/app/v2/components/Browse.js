@@ -8,10 +8,11 @@ import EventItem from "./EventItem";
 import LocationItem from "./LocationItem";
 import FiltersPanel from "./FiltersPanel";
 import CalendarPanel from "./CalendarPanel";
+import { STAR_PATH } from "./ItemActions";
 import { MapView, useIsDesktop } from "./MapFrame";
 import { useStarredIds } from "../lib/stars";
 import { PAGES } from "../lib/seo";
-import { arial, filtersFor, FEATURED_FILTERS, DATE_PRESETS, inDateRange, isOpenToday, todayLA } from "../lib/format";
+import { arial, filtersFor, FEATURED_FILTERS, SECTION_COLORS, DATE_PRESETS, inDateRange, isOpenToday, todayLA } from "../lib/format";
 
 const TABS = [
   // title: the browser tab's title after switching tabs, the same as the page's own
@@ -25,7 +26,7 @@ const KINDS = {
   exhibitions: {
     county: (i) => i.locationCounty,
     searchText: (i) => [i.Event, i.locationName],
-    // Blue (open) only once the show has opened and the venue is open today
+    // Solid (open) only once the show has opened and the venue is open today
     point: (i) => i.locationGeolocation && { name: i.locationName, slug: i.locationSlug, open: i.StartDate <= todayLA() && isOpenToday(i.locationHours), ...i.locationGeolocation },
     empty: "No exhibitions match.",
     Item: ExhibitionItem,
@@ -35,7 +36,7 @@ const KINDS = {
     county: (i) => i.locationCounty,
     // The note without its links' addresses, which would match all sorts of words
     searchText: (i) => [i.title, i.relatedShow, i.locationName, i.note?.replace(/\]\([^)]*\)/g, "]")],
-    // Blue (open) only for an event happening today
+    // Solid (open) only for an event happening today
     point: (i) => i.locationGeolocation && { name: i.locationName, slug: i.locationSlug, open: i.date === todayLA(), ...i.locationGeolocation },
     empty: "No events match.",
     Item: EventItem,
@@ -162,7 +163,7 @@ export default function Browse({ initialTab, data }) {
       const p = kind.point(i);
       if (!p?.name) continue;
       const v = byVenue.get(p.name) ?? { ...p };
-      v.open ||= p.open; // a venue is blue (open) if any of its listed shows is on view (or events on) today
+      v.open ||= p.open; // a venue is solid (open) if any of its listed shows is on view (or events on) today
       byVenue.set(p.name, v);
     }
     return [...byVenue.values()];
@@ -184,17 +185,10 @@ export default function Browse({ initialTab, data }) {
     setDatePreset(preset);
     setDateRange(range);
   };
-  const dateLabel =
-    datePreset === "anytime"
-      ? null
-      : datePreset === "custom"
-        ? "CUSTOM DATES"
-        : DATE_PRESETS.find((p) => p.key === datePreset)?.label.toUpperCase();
   const calendarProps = {
     open: panel === "calendar",
     onClick: () => togglePanel("calendar"),
     disabled: !hasDates,
-    label: hasDates ? dateLabel : null,
   };
 
   // Stable, so the memoized list below doesn't redraw for it. isDesktop is read through a
@@ -295,8 +289,8 @@ export default function Browse({ initialTab, data }) {
           className="sticky top-0 z-[1001] -mx-2 -mt-[12px] flex flex-col bg-white px-2 transition-transform duration-[450ms] will-change-transform motion-reduce:transition-none lg:static lg:z-auto lg:mx-0 lg:mt-0 lg:px-0 lg:transition-none lg:will-change-auto"
         >
         <div ref={navRef} className="flex flex-col gap-[13px] pb-[13px] pt-[12px] lg:pt-0">
-        {/* Tabs */}
-        <nav className={`${arial} flex h-[30px] w-full items-center justify-start gap-[21px] text-[16px]`}>
+        {/* Tabs. The active one is filled in its section's colour, like its map dots. */}
+        <nav className={`${arial} flex h-[30px] w-full items-center justify-start text-[16px] min-[360px]:gap-[4px]`}>
           {TABS.map((t) => {
             // Search, county and dates carry across tabs, so their links keep them
             const href = t.href + writeFilterParams({ query, county, active: [], datePreset, dateRange, hasDates: t.key !== "locations" });
@@ -313,7 +307,8 @@ export default function Browse({ initialTab, data }) {
                 document.title = t.title;
               }}
               aria-current={t.key === tab ? "page" : undefined}
-              className={t.key === tab ? "underline" : "hover:underline"}
+              style={t.key === tab ? { backgroundColor: SECTION_COLORS[t.key].open } : undefined}
+              className={`flex h-[30px] items-center rounded-[10px] px-[7px] min-[360px]:px-[10px] ${t.key === tab ? "text-white" : "[@media(hover:hover)]:hover:bg-[#f5f5f5]"}`}
             >
               {t.label}
             </a>
@@ -323,11 +318,19 @@ export default function Browse({ initialTab, data }) {
 
         <DashedRule />
 
-        {/* Desktop: search box, filters, calendar */}
+        {/* Desktop: search box, filters, calendar, starred */}
         <div className="relative hidden items-center justify-between gap-[24px] lg:flex lg:pr-[13px]">
           <SearchBox query={query} setQuery={setQuery} />
           <FiltersButton open={panel === "filters"} onClick={() => togglePanel("filters")} />
           <CalendarButton {...calendarProps} />
+          <StarredButton
+            on={active.includes("starred")}
+            disabled={tab !== "exhibitions"}
+            onClick={() => {
+              setPanel(null); // so the list it changes is showing
+              toggleFilter("starred");
+            }}
+          />
           {/* The county picker sits over the map, which comes after the whole list in Tab
               order. Shown only when tabbed to, this goes straight to it. */}
           <button
@@ -431,7 +434,12 @@ export default function Browse({ initialTab, data }) {
               />
             </PaneShell>
           ) : (
-            <ItemList items={visible} kind={kind} viewInMap={viewInMap} />
+            <ItemList
+              items={visible}
+              kind={kind}
+              viewInMap={viewInMap}
+              empty={active.includes("starred") && starred.size === 0 ? "No starred exhibitions yet. Click the star on an exhibition to add it." : kind.empty}
+            />
           )}
         </div>
       </div>
@@ -441,13 +449,13 @@ export default function Browse({ initialTab, data }) {
 // The cards. Memoized so a render that doesn't change the list (each keystroke before the
 // deferred search catches up) skips redrawing them, and each row is memoized too, so when
 // the list narrows or grows only the cards added or removed are drawn.
-const ItemList = memo(function ItemList({ items, kind, viewInMap }) {
+const ItemList = memo(function ItemList({ items, kind, viewInMap, empty }) {
   return (
     <ul className={`flex flex-col ${kind.listGap} pb-6`}>
       {items.map((item, i) => (
         <ItemRow key={item._id} item={item} kind={kind} viewInMap={viewInMap} first={i < EAGER ? (i === 0 ? "lcp" : "eager") : undefined} />
       ))}
-      {items.length === 0 && <li className={`${arial} text-[16px]`}>{kind.empty}</li>}
+      {items.length === 0 && <li className={`${arial} text-[16px]`}>{empty}</li>}
     </ul>
   );
 });
@@ -737,8 +745,29 @@ function FiltersButton({ open, onClick }) {
   );
 }
 
-// Opens the date range pane. Venues have no dates, so it's disabled on Locations.
-function CalendarButton({ open, onClick, disabled, label }) {
+// Desktop only: turns the Starred filter on and off (phones have it in the Filters pane).
+// Only exhibitions can be starred, so it's disabled on the other tabs. The star is filled
+// while it's on, like the ones on the cards.
+function StarredButton({ on, onClick, disabled }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      disabled={disabled}
+      className={`${arial} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[5px] rounded-[10px] px-[8px] text-[12px] disabled:cursor-not-allowed disabled:opacity-40 [@media(hover:hover)]:enabled:hover:bg-[#f5f5f5] ${on ? "bg-[#f5f5f5]" : ""}`}
+    >
+      STARRED
+      <svg width={18} height={18} viewBox="0 0 20 20" aria-hidden="true">
+        <path d={STAR_PATH} fill={on ? "#EDCF25" : "none"} stroke="#1E1E1E" strokeWidth={1.1} strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
+  );
+}
+
+// Opens the date range pane. Venues have no dates, so it's disabled on Locations. The
+// dates chosen show as a chip below, not here.
+function CalendarButton({ open, onClick, disabled }) {
   return (
     <button
       type="button"
@@ -747,15 +776,7 @@ function CalendarButton({ open, onClick, disabled, label }) {
       disabled={disabled}
       className={`${arial} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[9px] rounded-[10px] px-[8px] text-[12px] disabled:cursor-not-allowed disabled:opacity-40 [@media(hover:hover)]:enabled:hover:bg-[#f5f5f5] ${open ? "bg-[#f5f5f5]" : ""}`}
     >
-      {/* The phone row has no room for the range name, so it just underlines CALENDAR */}
-      {label ? (
-        <>
-          <span className="underline lg:hidden">CALENDAR</span>
-          <span className="hidden underline lg:inline">{label}</span>
-        </>
-      ) : (
-        "CALENDAR"
-      )}
+      CALENDAR
       <img src="/v2/icons/calendar.svg" alt="" width={15} height={17} />
     </button>
   );

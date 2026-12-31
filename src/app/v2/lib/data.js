@@ -8,7 +8,7 @@ import getListings from "../../components/getListings";
 import getEvents from "../../components/getEvents";
 import { generateSlug } from "@/utils/shared";
 import { extractPortableTextContent } from "@/utils/helpers";
-import { isOpenToday } from "./format";
+import { instagramHandle, isOpenToday } from "./format";
 
 const geo = (g) => (g?.lat ? { lat: g.lat, lng: g.lng } : null);
 
@@ -64,6 +64,7 @@ function toLocation(l) {
     name: l.Name,
     address: l.Address ?? null,
     url: l.Url ?? null,
+    instagram: instagramHandle(l.Instagram),
     hours: l.Hours ?? null,
     county: l.county ?? null,
     geolocation: geo(l.Geolocation),
@@ -80,7 +81,7 @@ function toLocation(l) {
 // doesn't change with the code, so old entries would otherwise keep being served.
 export const V2_DATA_TAG = "v2-data";
 const CACHE = { revalidate: 86400, tags: [V2_DATA_TAG] };
-const DATA_VERSION = "11";
+const DATA_VERSION = "12";
 
 export const getV2Listings = unstable_cache(
   async () => ((await getListings()) ?? []).map(toListing),
@@ -172,7 +173,7 @@ export const getV2Locations = unstable_cache(
     // sees the change
     const rows = await client.withConfig({ useCdn: false }).fetch(
       `*[_type == "location" && defined(Name) && hideFromSite != true] | order(Name asc) {
-        _id, Name, Address, Url, Hours, county, Geolocation
+        _id, Name, Address, Url, Instagram, Hours, county, Geolocation
       }`
     );
     return rows.map(toLocation);
@@ -204,6 +205,7 @@ const getV2ShowExtras = unstable_cache(
           description: extractPortableTextContent(item.Notes).replace(/\+\+\+/g, "\n").trim(),
           locationAddress: item.locationAddress ?? null,
           locationUrl: item.locationUrl ?? null,
+          locationInstagram: instagramHandle(item.locationInstagram),
           // The picture at the top of the show's page: a wide 3:2 crop of the original (around
           // its hotspot), as eventImageUrl is already cut to a small square for the cards
           heroUrl: item.EventImageUpload?.asset
@@ -233,6 +235,7 @@ export const getV2Show = cache(async (slug) => {
           slug: item.locationSlug,
           address: extra.locationAddress ?? null,
           url: extra.locationUrl ?? null,
+          instagram: extra.locationInstagram ?? null,
           hours: item.locationHours,
         }
       : null,

@@ -128,6 +128,7 @@ export default async function V2ShowPage({ params }) {
             nameHref={`/v2/location/${show.venue.slug}`}
             address={show.venue.address}
             url={show.venue.url}
+            instagram={show.venue.instagram}
             hours={show.venue.hours}
           />
         </div>

@@ -49,6 +49,36 @@ export function href(url) {
   return /^https?:\/\//.test(url) ? url : `https://${url}`;
 }
 
+// A venue's Instagram handle. Sanity holds a mix of "sfmoma", "@sfmoma", "/sfmoma/" and
+// full web addresses; anything that isn't a handle after tidying is left out.
+export function instagramHandle(value) {
+  const handle = value
+    ?.trim()
+    .replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, "")
+    .replace(/[?#].*$/, "")
+    .replace(/^[@/]+|\/+$/g, "");
+  return handle && /^[\w.]+$/.test(handle) ? handle : null;
+}
+
+// Each section's colour: its active tab, and its dots on the map. `open` is for open today
+// (or an event today), `closed` a paler tint of it. The pair is at least 2:1 apart in
+// lightness, so it shows without colour vision too, and white text on `open` is at
+// least 4.5:1 (WCAG 1.4.3).
+export const SECTION_COLORS = {
+  exhibitions: { open: "#DB1F1F", closed: "#F5A9A6" },
+  events: { open: "#008837", closed: "#96D4AB" },
+  locations: { open: "#0057E0", closed: "#9DC0F7" },
+};
+
+// The dots for a map whose legend says Exhibition, Event or Location
+export const DOT_COLORS = {
+  inactive: "#D4D4D4", // venues with no exhibitions listed
+  highlight: "#E020F0", // the venue a page is about, or the "View in Map" one
+};
+const LABEL_SECTION = { Exhibition: "exhibitions", Event: "events", Location: "locations" };
+export const mapColors = (label) => ({ ...DOT_COLORS, ...SECTION_COLORS[LABEL_SECTION[label] ?? "locations"] });
+export const dotColor = (p, colors) => (p.inactive ? colors.inactive : p.open ? colors.open : colors.closed);
+
 // Exhibition filters shown in the FILTERS panel
 export const todayLA = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
 

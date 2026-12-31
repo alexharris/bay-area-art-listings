@@ -11,6 +11,7 @@ export default function LocationItem({ item, onViewInMap }) {
         nameHref={href}
         address={item.address}
         url={item.url}
+        instagram={item.instagram}
         hours={item.hours}
         gap="gap-[3px]"
         heading

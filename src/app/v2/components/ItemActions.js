@@ -9,8 +9,12 @@ import { toggleStar, useIsStarred } from "../lib/stars";
 // phone. Rows of them pull in by the padding (-ml/-mr) to keep the icon itself lined up.
 const iconButton = "flex size-[32px] items-center justify-center rounded-full hover:bg-[#f5f5f5]";
 
-// Stars an exhibition on this device (see lib/stars). The FILTERS pane's Starred option
-// lists them. Filled in the maps' yellow; outline until stored stars have loaded.
+// The star outline, in a 20x20 box
+export const STAR_PATH =
+  "M10 1.66667L12.575 6.88333L18.3333 7.725L14.1667 11.7833L15.15 17.5167L10 14.8083L4.85 17.5167L5.83333 11.7833L1.66667 7.725L7.425 6.88333L10 1.66667Z";
+
+// Stars an exhibition on this device (see lib/stars). The Starred button (in the FILTERS
+// pane on phones) lists them. Filled in yellow; outline until stored stars have loaded.
 // The yellow is too pale against white (1.6:1) to show the state alone (WCAG 1.4.11),
 // so a starred star's outline is also drawn heavier.
 // The name stays "Star …" either way; aria-pressed says whether it's on (a label that
@@ -28,7 +32,7 @@ export function StarButton({ id, name }) {
     >
       <svg width={22} height={22} viewBox="0 0 20 20" aria-hidden="true">
         <path
-          d="M10 1.66667L12.575 6.88333L18.3333 7.725L14.1667 11.7833L15.15 17.5167L10 14.8083L4.85 17.5167L5.83333 11.7833L1.66667 7.725L7.425 6.88333L10 1.66667Z"
+          d={STAR_PATH}
           fill={starred ? "#EDCF25" : "none"}
           stroke="#1E1E1E"
           strokeWidth={starred ? 1.75 : 1}

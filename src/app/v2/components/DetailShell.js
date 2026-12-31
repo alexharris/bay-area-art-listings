@@ -6,7 +6,7 @@ import { arial } from "../lib/format";
 // venue is the layout's (see MapFrame) on desktop, and sits below the content on phones.
 // `points` is every venue; the one in `venuePoint` is highlighted and centred.
 // `actions` (optional) sit at the right end of the back button's row. `mapLabel` names the
-// map legend's yellow dots.
+// map legend's dots.
 export default function DetailShell({ backHref, venuePoint, points, actions, mapLabel, children }) {
   return (
     <div className="flex flex-col gap-[24px] lg:h-full">

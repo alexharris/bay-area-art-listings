@@ -46,6 +46,8 @@ export default function FiltersPanel({ tab, base, counties, county, setCounty, a
                 selected={selected}
                 disabled={count === 0 && !selected}
                 onClick={() => toggle(f.key)}
+                // Desktop has a Starred button beside FILTERS and CALENDAR instead
+                className={f.key === "starred" ? "lg:hidden" : ""}
               >
                 {f.label} ({count})
               </Option>
@@ -66,14 +68,14 @@ function Column({ heading, children }) {
   );
 }
 
-function Option({ selected, disabled, onClick, children }) {
+function Option({ selected, disabled, onClick, className = "", children }) {
   return (
     <button
       type="button"
       aria-pressed={selected}
       disabled={disabled}
       onClick={onClick}
-      className={`${arial} text-left text-[16px] disabled:cursor-not-allowed disabled:opacity-40 ${selected ? "underline" : "hover:underline"}`}
+      className={`${arial} text-left text-[16px] disabled:cursor-not-allowed disabled:opacity-40 ${selected ? "underline" : "hover:underline"} ${className}`}
     >
       {children}
     </button>

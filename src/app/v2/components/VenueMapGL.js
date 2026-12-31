@@ -6,7 +6,7 @@ import maplibregl from "maplibre-gl";
 import { Protocol } from "pmtiles";
 import { layers, namedFlavor } from "@protomaps/basemaps";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { arial } from "../lib/format";
+import { arial, dotColor, mapColors } from "../lib/format";
 
 // Self-hosted vector map. The Bay Area basemap is one PMTiles file in /public (cut from
 // OpenStreetMap by Protomaps, zooms 0-13; MapLibre draws past 13 by scaling the shapes),
@@ -42,11 +42,6 @@ const DURATION = { venue: 1600, region: 1100, fit: 1300, target: 1100 };
 // (top) or the legend (bottom)
 const FIT_PADDING = { top: 75, bottom: 110, left: 40, right: 60 };
 
-// Open today is ocean blue, closed today yellow: 3.4:1 apart in lightness, so the
-// difference shows without colour vision (WCAG 1.4.1). Blue and yellow are also the
-// pair most colour-blind people can still tell apart.
-const COLORS = { open: "#0072B2", closed: "#EDCF25", inactive: "#D4D4D4", highlight: "#E020F0" };
-const dot = (p) => (p.inactive ? COLORS.inactive : p.open ? COLORS.open : COLORS.closed);
 
 // Register the pmtiles:// protocol once per page
 let protocolAdded = false;
@@ -102,10 +97,10 @@ function holdBack(l) {
 // Data cut from bay-area.pmtiles; "buildings" also carries the address labels
 const UNUSED = new Set(["buildings", "landuse", "landcover"]);
 
-// One GeoJSON feature per venue. `rank` orders the dots: grey at the bottom, then yellow,
-// then blue (so today's few aren't buried in a cluster), the "View in Map" target and
+// One GeoJSON feature per venue. `rank` orders the dots: grey at the bottom, then pale
+// (closed), then solid (open, so today's few aren't buried in a cluster), the "View in Map" target and
 // the page's own venue on top.
-function toGeoJSON(points, target, highlight) {
+function toGeoJSON(points, target, highlight, colors) {
   return {
     type: "FeatureCollection",
     features: points.map((p) => {
@@ -117,7 +112,7 @@ function toGeoJSON(points, target, highlight) {
         properties: {
           name: p.name,
           slug: p.slug ?? "",
-          color: isHighlight ? COLORS.highlight : dot(p),
+          color: isHighlight ? colors.highlight : dotColor(p, colors),
           // 1px dark grey border on every dot; the "View in Map" target gets a 2px black one
           stroke: isTarget && !isHighlight ? "#000" : "#555",
           strokeWidth: isTarget && !isHighlight ? 2 : 1,
@@ -130,16 +125,17 @@ function toGeoJSON(points, target, highlight) {
 }
 
 function Legend({ points, highlight, defaultLabel }) {
-  // Event dots are blue for an event happening today, not for the venue's hours
+  const colors = mapColors(defaultLabel);
+  // Event dots are solid for an event happening today, not for the venue's hours
   const [closedLabel, openLabel] =
     defaultLabel === "Event"
       ? ["Event (upcoming)", "Event (today)"]
       : [`${defaultLabel} (closed today)`, `${defaultLabel} (open today)`];
   const rows = [
-    ...(highlight ? [[COLORS.highlight, highlight]] : []),
-    [COLORS.open, openLabel],
-    ...(points.some((p) => !p.inactive && !p.open && p.name !== highlight) ? [[COLORS.closed, closedLabel]] : []),
-    ...(points.some((p) => p.inactive) ? [[COLORS.inactive, "No exhibitions listed"]] : []),
+    ...(highlight ? [[colors.highlight, highlight]] : []),
+    [colors.open, openLabel],
+    ...(points.some((p) => !p.inactive && !p.open && p.name !== highlight) ? [[colors.closed, closedLabel]] : []),
+    ...(points.some((p) => p.inactive) ? [[colors.inactive, "No exhibitions listed"]] : []),
   ];
   return (
     <div
@@ -163,7 +159,6 @@ export default function VenueMapGL({ points, fitKey = "", focus = null, target =
   const container = useRef(null);
   const mapRef = useRef(null);
   const hoverTip = useRef(null);
-  const targetTip = useRef(null);
   const [loaded, setLoaded] = useState(false);
 
   // Create the map once
@@ -259,8 +254,8 @@ export default function VenueMapGL({ points, fitKey = "", focus = null, target =
   // Dots
   useEffect(() => {
     if (!loaded) return;
-    mapRef.current.getSource("venues").setData(toGeoJSON(points, target, highlight));
-  }, [loaded, points, target, highlight]);
+    mapRef.current.getSource("venues").setData(toGeoJSON(points, target, highlight, mapColors(defaultLabel)));
+  }, [loaded, points, target, highlight, defaultLabel]);
 
   // Fit the results when what the list is narrowed to changes (county, filters, search,
   // dates); with `focus`, fly to that one venue instead. A "View in Map" venue has its
@@ -280,23 +275,13 @@ export default function VenueMapGL({ points, fitKey = "", focus = null, target =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, fitKey, focus?.lat, focus?.lng]);
 
-  // "View in Map": zoom in on one venue and show its name
+  // "View in Map": zoom in on one venue. Its big purple dot and the legend name it, so
+  // no label opens here: it would double up with the one shown on hover.
   useEffect(() => {
-    const map = mapRef.current;
-    // The label belongs to the last target: drop it when the target changes or goes
-    // away (e.g. on leaving the list page, since the map outlives it)
-    targetTip.current?.remove();
     if (!loaded || !target) return;
+    const map = mapRef.current;
     // Zoom in to the venue, but don't zoom out if already closer
     map.flyTo({ center: [target.lng, target.lat], zoom: Math.max(map.getZoom(), Z.venue), duration: DURATION.target });
-    const showTip = () => {
-      targetTip.current = new maplibregl.Popup({ closeButton: false, offset: 30, className: "venue-tip" })
-        .setLngLat([target.lng, target.lat])
-        .setText(target.name)
-        .addTo(map);
-    };
-    map.once("moveend", showTip);
-    return () => map.off("moveend", showTip);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, target?.at]);
 
