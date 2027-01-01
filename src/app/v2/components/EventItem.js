@@ -9,7 +9,7 @@ import { linkifyText } from "@/utils/linkifyText";
 // Events that belong to an exhibition show its image, laid out like ExhibitionItem:
 // a 150px thumbnail beside the text from tablet width up, full bleed above it on phones.
 // Not on the exhibition's own page (showRelated false), where it would repeat.
-// The title is a heading: h2 in the lists, h3 under an exhibition page's "Events".
+// The title is a heading: h3, under a day in the Events list or an exhibition page's "Events".
 // first: "lcp" | "eager" for the cards at the top of a list (see Browse)
 export default function EventItem({ item, showRelated = true, onViewInMap, headingLevel = 2, first }) {
   const Heading = `h${headingLevel}`;

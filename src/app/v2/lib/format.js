@@ -44,6 +44,14 @@ export function displayUrl(url) {
   return url?.replace(/^https?:\/\//, "").replace(/\/$/, "") ?? null;
 }
 
+// "2027-01-08" as "Friday, January 8th", for the day headings in the Events list
+export function dayHeading(date) {
+  const d = new Date(`${date}T12:00:00`);
+  const n = d.getDate();
+  const suffix = n >= 11 && n <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th");
+  return `${d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}${suffix}`;
+}
+
 export function href(url) {
   if (!url) return null;
   return /^https?:\/\//.test(url) ? url : `https://${url}`;

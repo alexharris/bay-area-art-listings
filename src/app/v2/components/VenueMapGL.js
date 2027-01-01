@@ -100,7 +100,7 @@ function holdBack(l) {
 // Data cut from bay-area.pmtiles; "buildings" also carries the address labels
 const UNUSED = new Set(["buildings", "landuse", "landcover"]);
 
-// Draws one marker (a shape with a soft shadow) and adds it to the map as an
+// Draws one marker (a shape with a 1px dark grey outline) and adds it to the map as an
 // image, once per look; returns its name. Square for exhibitions, circle for events,
 // triangle for venues, like the tabs. The square and triangle are sized to look about as
 // big as a circle of `radius`, and the triangle sits with its centre of mass on the venue.
@@ -108,7 +108,7 @@ function markerImage(map, { section, color, radius }) {
   const id = [section, color, radius].join("|");
   if (map.hasImage(id)) return id;
   const ratio = Math.max(2, Math.ceil(window.devicePixelRatio || 1));
-  const half = Math.ceil(radius * 1.35) + 8; // room for the triangle's tip and the shadow
+  const half = Math.ceil(radius * 1.35) + 2; // room for the triangle's tip and the outline
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = half * 2 * ratio;
   const ctx = canvas.getContext("2d");
@@ -128,12 +128,11 @@ function markerImage(map, { section, color, radius }) {
     ctx.lineTo(-w / 2, h / 3);
     ctx.closePath();
   }
-  // Shadow sizes ignore the scale above
-  ctx.shadowColor = "rgba(0,0,0,0.45)";
-  ctx.shadowBlur = 4 * ratio;
-  ctx.shadowOffsetY = 1 * ratio;
   ctx.fillStyle = color;
   ctx.fill();
+  ctx.strokeStyle = "#555";
+  ctx.lineWidth = 1;
+  ctx.stroke();
   map.addImage(id, ctx.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: ratio });
   return id;
 }
@@ -246,7 +245,7 @@ export default function VenueMapGL({ points, fitKey = "", focus = null, target =
         },
       });
       // Invisible circles over them, for hovering and clicking: an image's own hit area is
-      // its whole box, empty corners and shadow included. A little bigger than the markers,
+      // its whole box, empty corners included. A little bigger than the markers,
       // which are small to tap.
       map.addLayer({
         id: "venue-dots",

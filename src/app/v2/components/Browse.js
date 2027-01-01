@@ -14,7 +14,7 @@ import { MapView, useIsDesktop } from "./MapFrame";
 import { useStarredIds } from "../lib/stars";
 import { peekReturnView, rememberUrl, rememberView, startView } from "../lib/returnView";
 import { PAGES } from "../lib/seo";
-import { arial, filtersFor, FEATURED_FILTERS, SECTION_COLORS, DATE_PRESETS, inDateRange, isOpenToday, todayLA } from "../lib/format";
+import { arial, dayHeading, filtersFor, FEATURED_FILTERS, SECTION_COLORS, DATE_PRESETS, inDateRange, isOpenToday, todayLA } from "../lib/format";
 
 const TABS = [
   // title: the browser tab's title after switching tabs, the same as the page's own
@@ -44,6 +44,7 @@ const KINDS = {
     empty: "No events match.",
     noStars: "No starred events yet. Click the star on an event to add it.",
     Item: EventItem,
+    day: (i) => i.date, // a heading above each day's events (they come in date order)
     listGap: "gap-[10px]",
   },
   locations: {
@@ -486,11 +487,30 @@ export default function Browse({ initialTab, data }) {
 // deferred search catches up) skips redrawing them, and each row is memoized too, so when
 // the list narrows or grows only the cards added or removed are drawn.
 const ItemList = memo(function ItemList({ items, kind, viewInMap, empty }) {
+  const row = (item, i) => (
+    <ItemRow key={item._id} item={item} kind={kind} viewInMap={viewInMap} first={i < EAGER ? (i === 0 ? "lcp" : "eager") : undefined} />
+  );
+  if (kind.day && items.length > 0) {
+    const days = new Map(); // date -> its rows
+    items.forEach((item, i) => {
+      const date = kind.day(item);
+      if (!days.has(date)) days.set(date, []);
+      days.get(date).push(row(item, i));
+    });
+    return (
+      <div className="flex flex-col gap-[24px] pb-6">
+        {[...days].map(([date, rows]) => (
+          <section key={date} className="flex flex-col gap-[10px]">
+            <h2 className={`${arial} text-[20px] leading-[1.2]`}>{dayHeading(date)}</h2>
+            <ul className={`flex flex-col ${kind.listGap}`}>{rows}</ul>
+          </section>
+        ))}
+      </div>
+    );
+  }
   return (
     <ul className={`flex flex-col ${kind.listGap} pb-6`}>
-      {items.map((item, i) => (
-        <ItemRow key={item._id} item={item} kind={kind} viewInMap={viewInMap} first={i < EAGER ? (i === 0 ? "lcp" : "eager") : undefined} />
-      ))}
+      {items.map(row)}
       {items.length === 0 && <li className={`${arial} text-[16px]`}>{empty}</li>}
     </ul>
   );
@@ -509,7 +529,7 @@ const ItemRow = memo(function ItemRow({ item, kind, viewInMap, first }) {
     // taller than the placeholder size, and a fast fling outruns the lazy render,
     // so cards flashed blank and the list jumped as they grew into place.
     <li className="lg:[content-visibility:auto] lg:[contain-intrinsic-size:auto_176px]">
-      <Item item={item} first={first} onViewInMap={point?.lat != null ? () => viewInMap(point) : undefined} />
+      <Item item={item} first={first} headingLevel={kind.day ? 3 : 2} onViewInMap={point?.lat != null ? () => viewInMap(point) : undefined} />
     </li>
   );
 });
