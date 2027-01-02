@@ -52,11 +52,12 @@ export function generateSlug(title) {
 }
 
 /**
- * Get today's day name
+ * Get today's day name in Pacific Time. The server runs on UTC, where it's already
+ * tomorrow from 4 or 5pm here, so without the time zone it gave the next day's hours.
  * @returns {string} The current day name (e.g., "Monday")
  */
 export function getTodayName() {
-    return DAYS_OF_WEEK[new Date().getDay()];
+    return new Date().toLocaleDateString('en-US', { weekday: 'long', timeZone: 'America/Los_Angeles' });
 }
 
 /**

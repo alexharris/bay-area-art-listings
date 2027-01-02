@@ -35,8 +35,7 @@ export function weeklyHours(hours) {
 
 // Whether a venue's hours say it's open today (Pacific Time). Unknown hours count as not open.
 export function isOpenToday(hours) {
-  const day = new Date().toLocaleDateString("en-US", { weekday: "long", timeZone: "America/Los_Angeles" });
-  const raw = hours?.[day];
+  const raw = hours?.[getTodayName()];
   return Boolean(raw) && !raw.toLowerCase().includes("closed");
 }
 
