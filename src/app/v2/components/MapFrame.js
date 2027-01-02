@@ -52,7 +52,7 @@ export function MapFrame({ children }) {
   const noMap = NO_MAP.includes(pathname);
 
   return (
-    <div className={`flex flex-1 flex-col gap-[24px] lg:flex-row ${noMap ? "" : "lg:min-h-[600px]"}`}>
+    <div className={`flex flex-1 flex-col gap-[24px] lg:flex-row lg:gap-[16px] ${noMap ? "" : "lg:min-h-[600px]"}`}>
       <div className={`flex w-full min-w-0 flex-1 flex-col ${noMap ? "" : "lg:w-[581px] lg:flex-none"}`}>
         {children}
       </div>
@@ -72,21 +72,22 @@ export function MapFrame({ children }) {
 // (centre on one venue), highlight (venue name drawn in purple) and target ("View in
 // Map" fly-to). defaultLabel names and colours the dots (what the page lists:
 // Exhibition, Event or Location). remember: note the map's position as it moves, for
-// coming Back to this page; camera: the position to reopen at then. children are controls drawn over the map's top-left corner.
+// coming Back to this page; camera: the position to reopen at then. me: this device's
+// position, when Near Me is on. children are controls drawn over the map's top-left corner.
 // Phones: drawn inline in a box with className, and only when `mobile` is true.
-export function MapView({ points, fitKey = "", focus = null, target = null, highlight = null, defaultLabel = "Location", camera = null, remember = false, mobile = true, className = "", children }) {
+export function MapView({ points, fitKey = "", focus = null, target = null, highlight = null, defaultLabel = "Location", camera = null, me = null, remember = false, mobile = true, className = "", children }) {
   const { setView, overlayEl, isDesktop } = useContext(MapControl);
 
   useEffect(() => {
-    if (isDesktop) setView({ points, fitKey, focus, target, highlight, defaultLabel, camera, remember });
-  }, [isDesktop, setView, points, fitKey, focus, target, highlight, defaultLabel, camera, remember]);
+    if (isDesktop) setView({ points, fitKey, focus, target, highlight, defaultLabel, camera, me, remember });
+  }, [isDesktop, setView, points, fitKey, focus, target, highlight, defaultLabel, camera, me, remember]);
 
   if (isDesktop) return overlayEl && children ? createPortal(children, overlayEl) : null;
   if (isDesktop === false && mobile) {
     return (
       <div className={`relative ${className}`}>
         <div className="absolute inset-0">
-          <VenueMap points={points} fitKey={fitKey} focus={focus} target={target} highlight={highlight} defaultLabel={defaultLabel} camera={camera} remember={remember} />
+          <VenueMap points={points} fitKey={fitKey} focus={focus} target={target} highlight={highlight} defaultLabel={defaultLabel} camera={camera} me={me} remember={remember} />
         </div>
         {children}
       </div>

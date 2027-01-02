@@ -6,11 +6,12 @@ import { arial, TAB_FILTERS, featuredFor } from "../lib/format";
 // programs (Further Triennial, SF Art Week) in yellow at the top of the Filters one.
 // Locations' only filter is Starred, which desktop has a button for, so there it has no
 // Filters column. Selected options are underlined.
-export default function FiltersPanel({ tab, base, counties, county, setCounty, active, toggle, ctx }) {
+export default function FiltersPanel({ tab, base, counties, county, setCounty, near, active, toggle, ctx }) {
   return (
     // Phones: the filters column is the wider one, so the yellow labels fit on one line
     <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-[22px] pb-6 lg:grid-cols-2">
       <Column heading="COUNTY">
+        <NearMe near={near} />
         {counties.map((c) => (
           <Option key={c} selected={county === c} onClick={() => setCounty(county === c ? "" : c)}>
             {c}
@@ -55,6 +56,37 @@ export default function FiltersPanel({ tab, base, counties, county, setCounty, a
         })}
       </Column>
     </div>
+  );
+}
+
+// First in the county list: venues within a few miles of this device. Turning it on asks
+// the browser for the position; the distance slider shows once there is one.
+function NearMe({ near }) {
+  const { at, radius, setRadius, status, locate, clear } = near;
+  const locating = status === "locating";
+  return (
+    <>
+      <Option selected={Boolean(at)} onClick={at || locating ? clear : locate}>
+        {locating ? "Locating…" : "Near Me"}
+      </Option>
+      {at && (
+        <label className={`${arial} flex w-full max-w-[200px] flex-col gap-[4px] pb-[4px] text-[12px]`}>
+          Within {radius} mi
+          <input
+            type="range"
+            min={1}
+            max={10}
+            value={radius}
+            onChange={(e) => setRadius(Number(e.target.value))}
+            aria-label="Distance in miles"
+            className="w-full cursor-pointer accent-black"
+          />
+        </label>
+      )}
+      <p role="status" className={`${arial} max-w-[200px] text-[12px] ${status && !locating ? "" : "sr-only"}`}>
+        {locating ? "" : status}
+      </p>
+    </>
   );
 }
 

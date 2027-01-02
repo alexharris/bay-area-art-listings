@@ -164,7 +164,7 @@ function toGeoJSON(map, points, target, highlight, label) {
   };
 }
 
-function Legend({ points, highlight, defaultLabel }) {
+function Legend({ me, points, highlight, defaultLabel }) {
   const colors = mapColors(defaultLabel);
   // Event dots are solid for an event happening today, not for the venue's hours
   const [closedLabel, openLabel] =
@@ -187,11 +187,17 @@ function Legend({ points, highlight, defaultLabel }) {
           {label}
         </div>
       ))}
+      {me && (
+        <div className="flex items-start gap-[8px]">
+          <span className="mt-[1px] size-[14px] shrink-0 rounded-full border-[3px] border-white bg-black shadow-[0_0_0_1px_#555]" />
+          You are here
+        </div>
+      )}
     </div>
   );
 }
 
-export default function VenueMapGL({ points, fitKey = "", focus = null, target = null, highlight = null, defaultLabel = "Location", camera = null, remember = false }) {
+export default function VenueMapGL({ points, fitKey = "", focus = null, target = null, highlight = null, defaultLabel = "Location", camera = null, me = null, remember = false }) {
   // The "View in Map" venue is marked like a detail page's own venue: large, purple and
   // named in the legend
   highlight = highlight ?? target?.name ?? null;
@@ -309,6 +315,7 @@ export default function VenueMapGL({ points, fitKey = "", focus = null, target =
     } else {
       const b = new maplibregl.LngLatBounds();
       for (const p of points) b.extend([p.lng, p.lat]);
+      if (me) b.extend([me.lng, me.lat]);
       map.fitBounds(b, { padding: FIT_PADDING, maxZoom: Z.venue, duration: DURATION.fit });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -324,6 +331,15 @@ export default function VenueMapGL({ points, fitKey = "", focus = null, target =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, target?.at]);
 
+  // Near Me: a black dot where you are, which clicks pass through
+  useEffect(() => {
+    if (!loaded || !me) return;
+    const el = document.createElement("div");
+    el.className = "pointer-events-none size-[16px] rounded-full border-[3px] border-white bg-black shadow-[0_0_0_1px_#555]";
+    const marker = new maplibregl.Marker({ element: el }).setLngLat([me.lng, me.lat]).addTo(mapRef.current);
+    return () => marker.remove();
+  }, [loaded, me]);
+
   // Coming Back to a list page: return to where the map was left. Last, so it replaces
   // any move the two effects above have just started.
   useEffect(() => {
@@ -337,7 +353,7 @@ export default function VenueMapGL({ points, fitKey = "", focus = null, target =
     >
       {/* h-full, not absolute inset-0: MapLibre's CSS makes its container position:relative */}
       <div ref={container} className="h-full w-full" />
-      <Legend points={points} highlight={highlight} defaultLabel={defaultLabel} />
+      <Legend me={me} points={points} highlight={highlight} defaultLabel={defaultLabel} />
     </div>
   );
 }

@@ -14,7 +14,7 @@ export const metadata = V2_PUBLIC ? {} : { robots: { index: false, follow: false
 // The map lives here, not in the pages, so it stays loaded while you navigate (see MapFrame)
 export default function V2Layout({ children }) {
   return (
-    <div className={`flex min-h-dvh flex-col bg-white font-[Arial,Helvetica,sans-serif] px-2 pt-2 text-black lg:h-dvh lg:px-[23px] lg:pb-[15px] lg:pt-[12px]`}>
+    <div className={`flex min-h-dvh flex-col bg-white font-[Arial,Helvetica,sans-serif] px-2 pt-2 text-black lg:h-dvh lg:px-[16px] lg:pb-[15px] lg:pt-[10px]`}>
       <NavTracker />
       {/* Hidden until focused: the first Tab on any page offers to jump past the header */}
       <a

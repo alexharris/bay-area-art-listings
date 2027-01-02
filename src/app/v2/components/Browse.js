@@ -13,6 +13,7 @@ import { STAR_PATH } from "./ItemActions";
 import { MapView, useIsDesktop } from "./MapFrame";
 import { useStarredIds } from "../lib/stars";
 import { peekReturnView, rememberUrl, rememberView, startView } from "../lib/returnView";
+import { haversineDistance } from "@/utils/distance";
 import { PAGES } from "../lib/seo";
 import { arial, dayHeading, filtersFor, FEATURED_FILTERS, SECTION_COLORS, DATE_PRESETS, inDateRange, isOpenToday, todayLA } from "../lib/format";
 
@@ -26,6 +27,7 @@ const TABS = [
 // Per-tab accessors so one view can list exhibitions, events or venues
 const KINDS = {
   exhibitions: {
+    geo: (i) => i.locationGeolocation,
     county: (i) => i.locationCounty,
     searchText: (i) => [i.Event, i.locationName],
     // Solid (open) only once the show has opened and the venue is open today
@@ -36,6 +38,7 @@ const KINDS = {
     listGap: "gap-[10px]",
   },
   events: {
+    geo: (i) => i.locationGeolocation,
     county: (i) => i.locationCounty,
     // The note without its links' addresses, which would match all sorts of words
     searchText: (i) => [i.title, i.relatedShow, i.locationName, i.note?.replace(/\]\([^)]*\)/g, "]")],
@@ -48,6 +51,7 @@ const KINDS = {
     listGap: "gap-[10px]",
   },
   locations: {
+    geo: (i) => i.geolocation,
     county: (i) => i.county,
     searchText: (i) => [i.name, i.address],
     point: (i) => i.geolocation && { name: i.name, slug: i.slug, open: i.hasCurrentShows && isOpenToday(i.hours), inactive: !i.hasShows, ...i.geolocation },
@@ -73,6 +77,12 @@ export default function Browse({ initialTab, data }) {
   const [start] = useState(() => (restored ? readFilterParams(window.location.search, tab) : null));
   const [query, setQuery] = useState(start?.query ?? "");
   const [county, setCounty] = useState(start?.county ?? "");
+  const near = useNearMe(restored?.near, () => setCounty(""));
+  // One or the other: picking a county turns Near Me off, and Near Me clears the county
+  const chooseCounty = (c) => {
+    setCounty(c);
+    if (c) near.clear();
+  };
   // Filter keys chosen on any tab. `active` is the ones this tab has, so a filter two tabs
   // share stays on when you switch, and one they don't is back when you return.
   const [chosen, setChosen] = useState(start?.active ?? []);
@@ -102,8 +112,8 @@ export default function Browse({ initialTab, data }) {
     startView(restored);
   }, [restored]);
   useEffect(() => {
-    rememberView({ mobileMap, target: mapTarget });
-  }, [mobileMap, mapTarget]);
+    rememberView({ mobileMap, target: mapTarget, near: { at: near.at, radius: near.radius } });
+  }, [mobileMap, mapTarget, near.at, near.radius]);
 
   // Filter state lives in the query string too, so any view can be shared or bookmarked.
   // Read once on load (before paint, so there's no flash of the unfiltered list), then
@@ -151,15 +161,21 @@ export default function Browse({ initialTab, data }) {
   // every keystroke made typing lag.
   const searchQuery = useDeferredValue(query);
 
-  // Search and county apply to every tab; the calendar's counts are based on this set
+  const nearRadius = useDeferredValue(near.radius); // like search, for dragging the slider
+
+  // Search, county and Near Me apply to every tab; the calendar's counts are based on this set
   const searched = useMemo(() => {
     const term = searchQuery.trim().toLowerCase();
     return items.filter((i) => {
       if (county && kind.county(i) !== county) return false;
+      if (near.at) {
+        const g = kind.geo(i);
+        if (g?.lat == null || haversineDistance(near.at.lat, near.at.lng, g.lat, g.lng) > nearRadius) return false;
+      }
       if (!term) return true;
       return kind.searchText(i).some((v) => v && v.toLowerCase().includes(term));
     });
-  }, [items, kind, searchQuery, county]);
+  }, [items, kind, searchQuery, county, near.at, nearRadius]);
 
   // Plus the date range; the filters panel's counts are based on this set
   const base = useMemo(
@@ -194,7 +210,7 @@ export default function Browse({ initialTab, data }) {
   // Everything narrowing the list, as one string ("" for nothing). The map moves to fit
   // the results whenever it changes, and forgets the last "View in Map" venue, which may
   // not be among them.
-  const narrowed = [searchQuery.trim(), county, hasDates && dateRange, active.length > 0 && active];
+  const narrowed = [searchQuery.trim(), county, near.at && [near.at, nearRadius], hasDates && dateRange, active.length > 0 && active];
   const fitKey = narrowed.some(Boolean) ? JSON.stringify([tab, ...narrowed]) : "";
   const [shownFit, setShownFit] = useState(fitKey);
   if (shownFit !== fitKey) {
@@ -240,6 +256,7 @@ export default function Browse({ initialTab, data }) {
   const chips = [
     query.trim() && { key: "query", label: `“${query.trim()}”`, remove: () => setQuery("") },
     county && { key: "county", label: county, remove: () => setCounty("") },
+    near.at && { key: "near", label: `Within ${near.radius} mi`, remove: near.clear },
     hasDates &&
       datePreset !== "anytime" && {
         key: "date",
@@ -254,6 +271,7 @@ export default function Browse({ initialTab, data }) {
   const clearAll = () => {
     setQuery("");
     setCounty("");
+    near.clear();
     setChosen([]);
     setDate("anytime", null);
   };
@@ -266,7 +284,7 @@ export default function Browse({ initialTab, data }) {
       <select
         ref={countyRef}
         value={county}
-        onChange={(e) => setCounty(e.target.value)}
+        onChange={(e) => chooseCounty(e.target.value)}
         className={`${arial} h-[38px] w-[197px] cursor-pointer appearance-none rounded-[10px] bg-white px-[28px] text-center text-[12px] uppercase`}
       >
         <option value="">SELECT A COUNTY</option>
@@ -425,6 +443,7 @@ export default function Browse({ initialTab, data }) {
           fitKey={fitKey}
           target={mapTarget}
           camera={camera}
+          me={near.at}
           remember
           defaultLabel={{ exhibitions: "Exhibition", events: "Event", locations: "Location" }[tab]}
           mobile={mobileMap && !panel}
@@ -451,9 +470,10 @@ export default function Browse({ initialTab, data }) {
               toMap={mobileMap && isDesktop === false}
               onClose={() => setPanel(null)}
               onReset={
-                county || active.length
+                county || near.at || active.length
                   ? () => {
                       setCounty("");
+                      near.clear();
                       setChosen([]);
                     }
                   : null
@@ -464,7 +484,8 @@ export default function Browse({ initialTab, data }) {
                 base={base}
                 counties={counties}
                 county={county}
-                setCounty={setCounty}
+                setCounty={chooseCounty}
+                near={near}
                 active={active}
                 toggle={toggleFilter}
                 ctx={filterCtx}
@@ -481,6 +502,41 @@ export default function Browse({ initialTab, data }) {
         </div>
       </div>
   );
+}
+
+// "Near Me": this device's position, and how far around it to list (miles). The position
+// stays in the page: it isn't put in the URL or sent anywhere, and a reload forgets it.
+// `initial` restores it on Back. status: null, "locating", or an error to show.
+function useNearMe(initial, onFound) {
+  const [at, setAt] = useState(initial?.at ?? null); // { lat, lng }
+  const [radius, setRadius] = useState(initial?.radius ?? 10);
+  const [status, setStatus] = useState(null);
+  const request = useRef(0); // so an answer that arrives after it's been turned off is ignored
+
+  const clear = () => {
+    request.current++;
+    setAt(null);
+    setStatus(null);
+  };
+  const locate = () => {
+    const id = ++request.current;
+    const fail = (e) => {
+      if (id === request.current) setStatus(e?.code === 1 ? "Location access is blocked. Allow it in your browser, then try again." : "Couldn’t find your location. Try again.");
+    };
+    if (!navigator.geolocation) return fail();
+    setStatus("locating");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        if (id !== request.current) return;
+        setAt({ lat: coords.latitude, lng: coords.longitude });
+        setStatus(null);
+        onFound();
+      },
+      fail,
+      { timeout: 15000, maximumAge: 60000 }
+    );
+  };
+  return { at, radius, setRadius, status, locate, clear };
 }
 
 // The cards. Memoized so a render that doesn't change the list (each keystroke before the
