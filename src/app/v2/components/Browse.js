@@ -346,7 +346,7 @@ export default function Browse({ initialTab, data }) {
 
         {/* The filter bar, in the pale version of the section's colour (its closed-today map
             dots). On phones the negative margins take it to the screen's edges. */}
-        <div style={{ backgroundColor: SECTION_COLORS[tab].bar }} className="relative -mx-2 -mb-[13px] px-2 py-[13px] lg:mx-0 lg:px-[13px]">
+        <div style={{ backgroundColor: SECTION_COLORS[tab].bar, "--section": SECTION_COLORS[tab].open }} className="relative -mx-2 -mb-[13px] px-2 py-[13px] lg:mx-0 lg:px-[13px]">
         {/* Desktop: search box, filters, calendar, starred */}
         <div className="relative hidden items-center justify-between gap-[24px] lg:flex">
           <SearchBox query={query} setQuery={setQuery} />
@@ -382,7 +382,7 @@ export default function Browse({ initialTab, data }) {
                   setPanel(null);
                   setMobileSearchOpen((o) => !o);
                 }}
-                className={`-mx-[8px] flex h-[25px] shrink-0 items-center gap-[5px] rounded-[10px] px-[8px] [@media(hover:hover)]:hover:bg-[#f5f5f5] ${mobileSearchOpen ? "bg-[#f5f5f5]" : ""}`}
+                className={barButton(mobileSearchOpen)}
               >
                 SEARCH
                 <img src="/v2/icons/search-round.svg" alt="" width={14} height={14} />
@@ -663,6 +663,12 @@ function shortRange(range) {
   return range.from === range.to ? fmt(range.from, true) : `${fmt(range.from)} – ${fmt(range.to, true)}`;
 }
 
+// The filter bar's buttons: outlined in the section's colour (--section, set on the bar) when
+// on or hovered. The border is always there, clear, so nothing moves when it shows. Tighter on
+// phones, to keep the outline off the screen's edge and the next button.
+const barButton = (on) =>
+  `-mx-[5px] flex h-[25px] shrink-0 items-center gap-[5px] rounded-[10px] border px-[4px] lg:-mx-[8px] lg:px-[7px] [@media(hover:hover)]:hover:border-[var(--section)] ${on ? "border-[var(--section)]" : "border-transparent"}`;
+
 // Row of the filters in effect, each removable, with a clear-all at the far right
 const NOUNS = {
   exhibitions: ["exhibition", "exhibitions"],
@@ -802,7 +808,7 @@ function FiltersButton({ open, onClick }) {
       type="button"
       aria-expanded={open}
       onClick={onClick}
-      className={`${arial} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[5px] rounded-[10px] px-[8px] text-[11px] min-[360px]:text-[12px] [@media(hover:hover)]:hover:bg-[#f5f5f5] ${open ? "bg-[#f5f5f5]" : ""}`}
+      className={`${arial} ${barButton(open)} text-[11px] min-[360px]:text-[12px]`}
     >
       FILTERS
       <img src="/v2/icons/filters.svg" alt="" width={15} height={12} />
@@ -819,7 +825,7 @@ function StarredButton({ on, onClick }) {
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`${arial} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[5px] rounded-[10px] px-[8px] text-[12px] [@media(hover:hover)]:hover:bg-[#f5f5f5] ${on ? "bg-[#f5f5f5]" : ""}`}
+      className={`${arial} ${barButton(on)} text-[12px]`}
     >
       STARRED
       <svg width={16} height={16} viewBox="1 1 18 18" aria-hidden="true">
@@ -859,7 +865,7 @@ function CalendarButton({ open, onClick }) {
       type="button"
       aria-expanded={open}
       onClick={onClick}
-      className={`${arial} -mx-[8px] flex h-[25px] shrink-0 items-center gap-[5px] rounded-[10px] px-[8px] text-[11px] min-[360px]:text-[12px] [@media(hover:hover)]:hover:bg-[#f5f5f5] ${open ? "bg-[#f5f5f5]" : ""}`}
+      className={`${arial} ${barButton(open)} text-[11px] min-[360px]:text-[12px]`}
     >
       CALENDAR
       <img src="/v2/icons/calendar.svg" alt="" width={15} height={17} />
